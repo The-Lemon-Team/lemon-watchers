@@ -14,6 +14,7 @@ export const POLITICS_SOURCES: WatcherConfig[] = [
     defaultTags: ['politics', 'geopolitics', 'world-news'],
     isPrimary: true,
     enabled: true,
+    icon: 'https://www.google.com/s2/favicons?domain=tass.ru&sz=128',
   },
   {
     id: 'w-interfax-main',
@@ -28,6 +29,7 @@ export const POLITICS_SOURCES: WatcherConfig[] = [
     defaultTags: ['politics', 'diplomacy', 'ria-novosti'],
     isPrimary: true,
     enabled: true,
+    icon: 'https://www.google.com/s2/favicons?domain=ria.ru&sz=128',
   },
   {
     id: 'w-rbc-news',
@@ -42,5 +44,6 @@ export const POLITICS_SOURCES: WatcherConfig[] = [
     defaultTags: ['economy', 'politics', 'rbc'],
     isPrimary: false,
     enabled: true,
+    icon: 'https://www.google.com/s2/favicons?domain=rbc.ru&sz=128',
   },
 ];

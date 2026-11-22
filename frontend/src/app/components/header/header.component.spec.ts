@@ -33,4 +33,22 @@ describe('HeaderComponent', () => {
 
     expect(emitted).toBe(true);
   });
+
+  it('should emit theme toggle events when theme buttons are clicked', () => {
+    const fixture = TestBed.createComponent(HeaderComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    let modeToggled = false;
+    let paletteToggled = false;
+    component.toggleThemeMode.subscribe(() => (modeToggled = true));
+    component.toggleThemePalette.subscribe(() => (paletteToggled = true));
+
+    const el = fixture.nativeElement as HTMLElement;
+    (el.querySelector('[data-testid="theme-mode-toggle"]') as HTMLButtonElement).click();
+    (el.querySelector('[data-testid="theme-palette-toggle"]') as HTMLButtonElement).click();
+
+    expect(modeToggled).toBe(true);
+    expect(paletteToggled).toBe(true);
+  });
 });

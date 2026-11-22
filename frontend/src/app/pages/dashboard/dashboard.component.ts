@@ -11,6 +11,7 @@ import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { WatchersService } from '../../services/watchers.service';
+import { ThemeService } from '../../services/theme.service';
 import {
   WatcherFolder,
   WatcherState,
@@ -65,6 +66,7 @@ export type DashboardTab = 'watchers' | 'articles' | 'pings' | 'story' | 'raw-ne
 })
 export class DashboardComponent implements OnInit, OnDestroy {
   private watchersService = inject(WatchersService);
+  protected readonly themeService = inject(ThemeService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private subs = new Subscription();
@@ -469,6 +471,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
           pollIntervalSeconds: data.pollIntervalMinutes * 60,
           defaultTags: tags,
           description: data.description || undefined,
+          icon: data.icon || undefined,
         })
         .subscribe({
           next: () => {
@@ -489,6 +492,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
           pollIntervalSeconds: data.pollIntervalMinutes * 60,
           defaultTags: tags || [],
           description: data.description,
+          icon: data.icon || undefined,
         })
         .subscribe({
           next: () => {

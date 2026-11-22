@@ -345,6 +345,15 @@ export class WatchersEngine {
       if (updates.protocol) neuron.config.protocol = updates.protocol;
       if (updates.pollIntervalSeconds) neuron.config.pollIntervalSeconds = updates.pollIntervalSeconds;
       if (updates.defaultTags) neuron.config.defaultTags = updates.defaultTags;
+      if (updates.icon !== undefined) neuron.config.icon = updates.icon;
+      neuron.patchState({
+        title: neuron.config.title,
+        category: neuron.config.category,
+        url: neuron.config.url,
+        protocol: neuron.config.protocol,
+        pollIntervalSeconds: neuron.config.pollIntervalSeconds,
+        icon: neuron.config.icon,
+      });
       if (typeof updates.enabled === 'boolean') {
         neuron.config.enabled = updates.enabled;
         if (updates.enabled) {

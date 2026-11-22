@@ -85,6 +85,14 @@
 | **Хабр & IT** | `pub-habr-best` | RSS | `https://habr.com/ru/rss/best/` | `spark-habr` |
 | **Хабр & IT** | `pub-habr-news` | RSS | `https://habr.com/ru/rss/news/` | `spark-habr` |
 | **Хабр & IT** | `pub-habr-develop` | RSS | `https://habr.com/ru/rss/flows/develop/all/` | `spark-habr` |
+| **Хабр & IT** | `pub-habr-admin` | RSS | `https://habr.com/ru/rss/flows/admin/all/` | `spark-habr` |
+| **Хабр & IT** | `pub-tproger` | RSS | `https://tproger.ru/feed/` | `spark-habr` |
+| **Хабр & IT** | `pub-opennet` | RSS | `https://www.opennet.ru/opennews/opennews_all_utf.rss` | `spark-habr` |
+| **Хабр & IT** | `pub-selectel-blog` | RSS | `https://selectel.ru/blog/feed/` | `spark-habr` |
+| **Хабр & IT** | `pub-proglib` | RSS | `https://proglib.io/feed` | `spark-habr` |
+| **Хабр & IT** | `pub-servernews` | RSS | `https://servernews.ru/news/rss/` | `spark-habr` |
+| **Хабр & IT** | `pub-cnews` | RSS | `https://www.cnews.ru/inc/rss/news.xml` | `spark-habr` |
+| **Хабр & IT** | `pub-computerra` | RSS | `https://www.computerra.ru/feed/` | `spark-habr` |
 | **Политика & Мир** | `pub-tass-world` | RSS | `https://tass.ru/rss/v-mire.xml` | `spark-politics` |
 | **Политика & Мир** | `pub-interfax-main` | RSS | `https://www.interfax.ru/rss.asp` | `spark-politics` |
 | **Политика & Мир** | `pub-rbc-news` | RSS | `https://rssexport.rbc.ru/rbcnews/news/30/full.rss` | `spark-politics` |

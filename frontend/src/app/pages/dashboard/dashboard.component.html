@@ -1,14 +1,18 @@
-<div class="min-h-screen flex flex-col bg-dark-900 text-slate-100">
+<div class="min-h-screen flex flex-col bg-platform text-text-main transition-colors">
   <!-- TOP HEADER -->
   <app-header
     [sseConnected]="sseConnected()"
     [isTriggeringAll]="isTriggeringAll()"
     [anyActiveWatchers]="anyActiveWatchers()"
     [isPausingAll]="isPausingAll()"
+    [themePalette]="themeService.palette()"
+    [themeMode]="themeService.mode()"
     (openCreateFolder)="openCreateFolder()"
     (openCreateWatcher)="openCreateWatcher()"
     (triggerAll)="triggerAllWatchers()"
     (toggleAllCollection)="toggleAllCollection()"
+    (toggleThemeMode)="themeService.toggleMode()"
+    (toggleThemePalette)="themeService.togglePalette()"
   />
 
   <!-- METRICS BAR -->
@@ -17,20 +21,20 @@
   <!-- NAVIGATION TABS -->
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-5 w-full">
     <div
-      class="flex border-b border-dark-700 space-x-6 text-sm font-medium overflow-x-auto custom-scrollbar"
+      class="flex border-b border-tile-border space-x-6 text-sm font-medium overflow-x-auto custom-scrollbar"
     >
       <button
         (click)="setTab('watchers')"
         class="pb-3 flex items-center space-x-2 border-b-2 transition whitespace-nowrap cursor-pointer"
         [ngClass]="
           activeTab() === 'watchers'
-            ? 'border-lemon-400 text-lemon-400 font-bold'
-            : 'border-transparent text-slate-400 hover:text-slate-200'
+            ? 'border-primary text-primary font-bold'
+            : 'border-transparent text-text-secondary hover:text-text-main'
         "
       >
         <span>📡</span>
         <span>Таблица вотчеров</span>
-        <span class="ml-1 text-xs px-2 py-0.5 rounded-full bg-dark-700 text-slate-300">{{
+        <span class="ml-1 text-xs px-2 py-0.5 rounded-full bg-tile-subtle text-text-secondary border border-tile-border">{{
           filteredWatchers().length
         }}</span>
       </button>
@@ -40,15 +44,15 @@
         class="pb-3 flex items-center space-x-2 border-b-2 transition whitespace-nowrap cursor-pointer"
         [ngClass]="
           activeTab() === 'story'
-            ? 'border-lemon-400 text-lemon-400 font-bold'
-            : 'border-transparent text-slate-400 hover:text-slate-200'
+            ? 'border-primary text-primary font-bold'
+            : 'border-transparent text-text-secondary hover:text-text-main'
         "
       >
         <span>⚡</span>
         <span>Хроника потоков (Whole Story)</span>
         @if (storyEvents().length > 0) {
           <span
-            class="ml-1 text-xs px-2 py-0.5 rounded-full bg-lemon-500/20 text-lemon-400 border border-lemon-500/30"
+            class="ml-1 text-xs px-2 py-0.5 rounded-full bg-primary-container text-primary border border-primary-border"
             >{{ storyEvents().length }}</span
           >
         }
@@ -59,13 +63,13 @@
         class="pb-3 flex items-center space-x-2 border-b-2 transition whitespace-nowrap cursor-pointer"
         [ngClass]="
           activeTab() === 'raw-news'
-            ? 'border-lemon-400 text-lemon-400 font-bold'
-            : 'border-transparent text-slate-400 hover:text-slate-200'
+            ? 'border-primary text-primary font-bold'
+            : 'border-transparent text-text-secondary hover:text-text-main'
         "
       >
         <span>📦</span>
         <span>Сырые новости (Raw)</span>
-        <span class="ml-1 text-xs px-2 py-0.5 rounded-full bg-dark-700 text-slate-300">{{
+        <span class="ml-1 text-xs px-2 py-0.5 rounded-full bg-tile-subtle text-text-secondary border border-tile-border">{{
           rawNewsTotal()
         }}</span>
       </button>
@@ -75,13 +79,13 @@
         class="pb-3 flex items-center space-x-2 border-b-2 transition whitespace-nowrap cursor-pointer"
         [ngClass]="
           activeTab() === 'articles'
-            ? 'border-lemon-400 text-lemon-400 font-bold'
-            : 'border-transparent text-slate-400 hover:text-slate-200'
+            ? 'border-primary text-primary font-bold'
+            : 'border-transparent text-text-secondary hover:text-text-main'
         "
       >
         <span>📰</span>
         <span>Собранные заметки</span>
-        <span class="ml-1 text-xs px-2 py-0.5 rounded-full bg-dark-700 text-slate-300">{{
+        <span class="ml-1 text-xs px-2 py-0.5 rounded-full bg-tile-subtle text-text-secondary border border-tile-border">{{
           articlesTotal()
         }}</span>
       </button>
@@ -91,8 +95,8 @@
         class="pb-3 flex items-center space-x-2 border-b-2 transition whitespace-nowrap cursor-pointer"
         [ngClass]="
           activeTab() === 'pings'
-            ? 'border-lemon-400 text-lemon-400 font-bold'
-            : 'border-transparent text-slate-400 hover:text-slate-200'
+            ? 'border-primary text-primary font-bold'
+            : 'border-transparent text-text-secondary hover:text-text-main'
         "
       >
         <span>📶</span>

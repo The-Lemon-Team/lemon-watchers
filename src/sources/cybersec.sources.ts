@@ -14,6 +14,7 @@ export const CYBERSEC_SOURCES: WatcherConfig[] = [
     defaultTags: ['cybersecurity', 'infosec', 'krebs', 'investigations'],
     isPrimary: true,
     enabled: true,
+    icon: 'https://www.google.com/s2/favicons?domain=krebsonsecurity.com&sz=128',
   },
   {
     id: 'w-bleepingcomputer',
@@ -28,6 +29,7 @@ export const CYBERSEC_SOURCES: WatcherConfig[] = [
     defaultTags: ['cybersecurity', 'ransomware', 'breach', 'security'],
     isPrimary: true,
     enabled: true,
+    icon: 'https://www.google.com/s2/favicons?domain=sophos.com&sz=128',
   },
   {
     id: 'w-cisa-kev',
@@ -42,6 +44,7 @@ export const CYBERSEC_SOURCES: WatcherConfig[] = [
     defaultTags: ['cisa', 'cve', 'vulnerability', 'exploit'],
     isPrimary: true,
     enabled: true,
+    icon: 'https://www.google.com/s2/favicons?domain=cisa.gov&sz=128',
   },
   {
     id: 'w-securityweek',
@@ -56,5 +59,6 @@ export const CYBERSEC_SOURCES: WatcherConfig[] = [
     defaultTags: ['security', 'threatpost', 'infosec', 'malware'],
     isPrimary: false,
     enabled: true,
+    icon: 'https://www.google.com/s2/favicons?domain=threatpost.com&sz=128',
   },
 ];

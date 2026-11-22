@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS lemon_watchers (
   total_items_ingested INT NOT NULL DEFAULT 0,
   last_latency_ms INT NOT NULL DEFAULT 0,
   enabled BOOLEAN NOT NULL DEFAULT true,
+  icon TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -200,6 +201,7 @@ export class DatabaseService {
     // Non-destructive column additions for existing installations
     await this.pool.query(`
       ALTER TABLE lemon_watchers ADD COLUMN IF NOT EXISTS consecutive_failures INT NOT NULL DEFAULT 0;
+      ALTER TABLE lemon_watchers ADD COLUMN IF NOT EXISTS icon TEXT;
       ALTER TABLE lemon_watcher_items ADD COLUMN IF NOT EXISTS title TEXT NOT NULL DEFAULT '';
       ALTER TABLE lemon_watcher_items ADD COLUMN IF NOT EXISTS summary TEXT DEFAULT '';
       ALTER TABLE lemon_watcher_items ADD COLUMN IF NOT EXISTS content TEXT DEFAULT '';
@@ -229,8 +231,8 @@ export class DatabaseService {
     const res = await this.pool.query(
       `INSERT INTO lemon_watchers (
         id, slug, title, description, category, feed_slug, url, protocol,
-        poll_interval_seconds, cron_expression, default_tags, enabled
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+        poll_interval_seconds, cron_expression, default_tags, enabled, icon
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
       ON CONFLICT (id) DO UPDATE SET
         title = EXCLUDED.title,
         description = EXCLUDED.description,
@@ -241,6 +243,7 @@ export class DatabaseService {
         poll_interval_seconds = EXCLUDED.poll_interval_seconds,
         cron_expression = EXCLUDED.cron_expression,
         default_tags = EXCLUDED.default_tags,
+        icon = COALESCE(EXCLUDED.icon, lemon_watchers.icon),
         enabled = lemon_watchers.enabled,
         updated_at = NOW()
       RETURNING *`,
@@ -257,6 +260,7 @@ export class DatabaseService {
         config.cronExpression || null,
         JSON.stringify(config.defaultTags || []),
         config.enabled,
+        config.icon || null,
       ]
     );
 
@@ -1022,6 +1026,7 @@ export class DatabaseService {
       pollIntervalSeconds: number;
       defaultTags: string[];
       enabled: boolean;
+      icon: string;
     }>
   ): Promise<WatcherState | null> {
     const res = await this.pool.query(
@@ -1035,6 +1040,7 @@ export class DatabaseService {
         default_tags = CASE WHEN $8::jsonb IS NOT NULL THEN $8::jsonb ELSE default_tags END,
         enabled = COALESCE($9, enabled),
         status = CASE WHEN $9 = false THEN 'PAUSED' ELSE status END,
+        icon = CASE WHEN $10::text IS NOT NULL THEN $10::text ELSE icon END,
         updated_at = NOW()
        WHERE id = $1 OR slug = $1
        RETURNING *`,
@@ -1048,6 +1054,7 @@ export class DatabaseService {
         updates.pollIntervalSeconds ?? null,
         updates.defaultTags ? JSON.stringify(updates.defaultTags) : null,
         typeof updates.enabled === 'boolean' ? updates.enabled : null,
+        updates.icon !== undefined ? updates.icon : null,
       ]
     );
 
@@ -1172,6 +1179,7 @@ export class DatabaseService {
       protocol: row.protocol,
       pollIntervalSeconds: row.poll_interval_seconds,
       enabled: row.enabled,
+      icon: row.icon || undefined,
     };
   }
 

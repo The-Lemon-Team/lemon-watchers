@@ -1,7 +1,7 @@
 import { Component, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { WatcherState } from '../../models';
-import { formatDate } from '../../utils/formatters';
+import { formatDate, getFaviconUrl, isEmoji } from '../../utils/formatters';
 
 @Component({
   selector: 'app-watchers-table',
@@ -24,6 +24,10 @@ export class WatchersTableComponent {
   deleteWatcher = output<{ watcher: WatcherState; event: Event }>();
 
   formatDate = formatDate;
+  getFaviconUrl = getFaviconUrl;
+  isEmoji = isEmoji;
+
+  failedIcons = new Set<string>();
 
   getFolderInfo(slug?: string): { icon: string; color: string; title: string } {
     if (!slug) return { icon: '📁', color: '#eab308', title: 'Общее' };
@@ -33,5 +37,11 @@ export class WatchersTableComponent {
   onSearchInput(event: Event): void {
     const val = (event.target as HTMLInputElement).value;
     this.searchQueryChange.emit(val);
+  }
+
+  onImageError(event: Event, key: string): void {
+    this.failedIcons.add(key);
+    const img = event.target as HTMLImageElement;
+    if (img) img.style.display = 'none';
   }
 }

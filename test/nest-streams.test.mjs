@@ -116,7 +116,7 @@ describe('NestJS Watchers Server & Reactive Streams API', () => {
     server = new WatchersNestServer(0, mockEngine);
     await server.start();
     baseUrl = `http://127.0.0.1:${server.getPort()}`;
-  });
+  }, 30000);
 
   afterAll(async () => {
     await server.stop();

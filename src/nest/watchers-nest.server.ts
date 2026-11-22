@@ -63,9 +63,7 @@ export class WatchersNestServer {
       );
     }
 
-    await this.app.init();
-
-    // Serve Angular SPA / static assets for non-API GET routes after Nest routes are mounted
+    // Serve Angular SPA / static assets for non-API GET routes before Nest routes are mounted
     const expressApp = this.app.getHttpAdapter().getInstance();
     expressApp.use((req: Request, res: Response, next: NextFunction) => {
       if (req.method !== 'GET') return next();
@@ -79,6 +77,8 @@ export class WatchersNestServer {
         })
         .catch(next);
     });
+
+    await this.app.init();
 
     await this.app.listen(this.port);
     const boundPort = this.getPort();

@@ -1,48 +1,40 @@
 <!doctype html>
-<html lang="ru" class="dark">
+<html lang="ru">
 <head>
   <meta charset="utf-8">
   <title>🍋 Lemon Watchers — Панель управления</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1b1d23">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            lemon: {
-              400: '#facc15',
-              500: '#eab308',
-              600: '#ca8a04',
-            },
-            dark: {
-              900: '#0b0f19',
-              850: '#111827',
-              800: '#1a2234',
-              750: '#202b40',
-              700: '#26334d',
-            }
-          }
+    (function () {
+      try {
+        var d = document.documentElement;
+        var p = 'atom';
+        var m = 'dark';
+        var raw = localStorage.getItem('lemon_theme_state');
+        if (raw) {
+          var s = JSON.parse(raw);
+          if (s && (s.palette === 'atom' || s.palette === 'slate')) p = s.palette;
+          if (s && (s.mode === 'light' || s.mode === 'dark')) m = s.mode;
+        } else {
+          var lm = localStorage.getItem('lemon_theme_mode');
+          if (lm === 'light' || lm === 'dark') m = lm;
         }
-      }
-    }
+        d.setAttribute('data-theme', p);
+        d.setAttribute('data-theme-mode', m);
+        d.classList.toggle('dark', m === 'dark');
+        d.classList.toggle('light', m === 'light');
+        d.style.colorScheme = m;
+      } catch (e) {}
+    })();
   </script>
-  <style>
-    @keyframes pulse-subtle {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.6; }
-    }
-    .pulse-live { animation: pulse-subtle 2s infinite; }
-    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
-    .custom-scrollbar::-webkit-scrollbar-track { background: #111827; }
-    .custom-scrollbar::-webkit-scrollbar-thumb { background: #374151; border-radius: 4px; }
-    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #4b5563; }
-  </style>
 </head>
-<body class="bg-dark-900 text-slate-100 min-h-screen flex flex-col font-sans antialiased custom-scrollbar">
+<body class="bg-platform text-text-main min-h-screen flex flex-col font-sans antialiased custom-scrollbar">
   <app-root></app-root>
 </body>
 </html>

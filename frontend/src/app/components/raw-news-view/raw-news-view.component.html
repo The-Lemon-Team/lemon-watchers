@@ -1,46 +1,46 @@
 <div class="space-y-4">
   <!-- Header & Action controls -->
-  <div class="bg-dark-850 p-4 rounded-xl border border-dark-700/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
+  <div class="bg-tile p-4 rounded-xl border border-tile-border shadow-tile flex flex-col md:flex-row md:items-center justify-between gap-4">
     <div>
       <div class="flex items-center space-x-2">
-        <h2 class="text-base font-bold text-white flex items-center space-x-2">
+        <h2 class="text-base font-bold text-text-main flex items-center space-x-2">
           <span>📦</span>
           <span>Сырые собранные публикации (Stage 1 / lemon_raw_news)</span>
         </h2>
-        <span class="text-xs px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 font-mono">
+        <span class="text-xs px-2 py-0.5 rounded-full bg-tile-subtle text-text-secondary border border-tile-border font-mono">
           {{ rawNewsTotal() }} записей
         </span>
       </div>
-      <p class="text-xs text-slate-400 mt-1">
+      <p class="text-xs text-text-secondary mt-1">
         Первичная выгрузка из RSS/Atom до обработки нейросетью. Накапливается автономно и конвертируется в готовые заметки
       </p>
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
       <!-- Filter by Status -->
-      <div class="flex items-center space-x-1 bg-dark-800 p-1 rounded-lg border border-dark-700 text-xs">
+      <div class="flex items-center space-x-1 bg-control p-1 rounded-lg border border-control-border text-xs">
         <button
           (click)="rawNewsStatusFilterChange.emit('')"
           class="px-2.5 py-1 rounded transition"
-          [ngClass]="rawNewsStatusFilter() === '' ? 'bg-lemon-500 text-slate-950 font-bold' : 'text-slate-400 hover:text-white'">
+          [ngClass]="rawNewsStatusFilter() === '' ? 'bg-primary text-on-primary font-bold' : 'text-text-secondary hover:text-text-main'">
           Все
         </button>
         <button
           (click)="rawNewsStatusFilterChange.emit('PENDING')"
           class="px-2.5 py-1 rounded transition"
-          [ngClass]="rawNewsStatusFilter() === 'PENDING' ? 'bg-amber-500 text-slate-950 font-bold' : 'text-slate-400 hover:text-white'">
+          [ngClass]="rawNewsStatusFilter() === 'PENDING' ? 'bg-amber-500 text-slate-950 font-bold' : 'text-text-secondary hover:text-text-main'">
           Ожидают
         </button>
         <button
           (click)="rawNewsStatusFilterChange.emit('CONVERTED')"
           class="px-2.5 py-1 rounded transition"
-          [ngClass]="rawNewsStatusFilter() === 'CONVERTED' ? 'bg-emerald-500 text-slate-950 font-bold' : 'text-slate-400 hover:text-white'">
+          [ngClass]="rawNewsStatusFilter() === 'CONVERTED' ? 'bg-emerald-600 dark:bg-emerald-500 text-white dark:text-slate-950 font-bold' : 'text-text-secondary hover:text-text-main'">
           С конвертацией
         </button>
         <button
           (click)="rawNewsStatusFilterChange.emit('FAILED')"
           class="px-2.5 py-1 rounded transition"
-          [ngClass]="rawNewsStatusFilter() === 'FAILED' ? 'bg-rose-500 text-slate-950 font-bold' : 'text-slate-400 hover:text-white'">
+          [ngClass]="rawNewsStatusFilter() === 'FAILED' ? 'bg-rose-600 dark:bg-rose-500 text-white font-bold' : 'text-text-secondary hover:text-text-main'">
           Ошибки
         </button>
       </div>
@@ -49,14 +49,14 @@
       <button
         (click)="processAllPendingRaw.emit()"
         [disabled]="isProcessingAllPending()"
-        class="px-3 py-1.5 rounded-lg bg-lemon-500 hover:bg-lemon-400 text-slate-950 text-xs font-bold transition flex items-center space-x-1.5 shadow disabled:opacity-50">
+        class="px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-on-primary text-xs font-bold transition flex items-center space-x-1.5 shadow-tile disabled:opacity-50">
         <span>✨</span>
         <span>{{ isProcessingAllPending() ? 'Запуск...' : 'Запустить AI конвертер' }}</span>
       </button>
 
       <button
         (click)="loadRawNews.emit()"
-        class="px-3 py-1.5 rounded-lg bg-dark-800 hover:bg-dark-700 border border-dark-700 text-slate-300 text-xs transition">
+        class="px-3 py-1.5 rounded-lg bg-control hover:bg-tile-subtle border border-control-border text-text-main text-xs transition">
         🔄
       </button>
     </div>
@@ -64,12 +64,12 @@
 
   <!-- Batch Action Banner for Raw News -->
   @if (selectedRawNewsIds().size > 0) {
-    <div class="bg-gradient-to-r from-lemon-500/15 via-emerald-500/15 to-transparent border border-lemon-500/30 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 animate-fadeIn">
+    <div class="bg-gradient-to-r from-primary/15 via-emerald-500/15 to-transparent border border-primary-border rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 animate-fadeIn">
       <div class="flex items-center space-x-2">
-        <span class="px-2.5 py-1 rounded-full bg-lemon-500 text-slate-950 font-bold text-xs">
+        <span class="px-2.5 py-1 rounded-full bg-primary text-on-primary font-bold text-xs">
           Выбрано: {{ selectedRawNewsIds().size }}
         </span>
-        <span class="text-xs text-slate-300">
+        <span class="text-xs text-text-main">
           новостей для конвертации нейросетью и отправки
         </span>
       </div>
@@ -77,7 +77,7 @@
         <button
           (click)="convertSelectedRawNews.emit()"
           [disabled]="isBatchActionRunning()"
-          class="px-3.5 py-1.5 rounded-lg bg-lemon-500/20 hover:bg-lemon-500/30 text-lemon-400 border border-lemon-500/30 text-xs font-bold transition flex items-center space-x-1.5 shadow disabled:opacity-50">
+          class="px-3.5 py-1.5 rounded-lg bg-primary-container hover:bg-primary/20 text-primary border border-primary-border text-xs font-bold transition flex items-center space-x-1.5 shadow-tile disabled:opacity-50">
           <span>✨</span>
           <span>{{ isBatchActionRunning() ? 'Обработка...' : 'Сгенерировать заметки' }}</span>
         </button>
@@ -85,7 +85,7 @@
         <button
           (click)="convertAndPublishSelectedRawNews.emit()"
           [disabled]="isBatchActionRunning()"
-          class="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition flex items-center space-x-1.5 shadow disabled:opacity-50"
+          class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-slate-950 text-xs font-bold transition flex items-center space-x-1.5 shadow-tile disabled:opacity-50"
           title="Сгенерировать заметки с AI и сразу передать в шину LemonBus ➜ Lemon Seasons">
           <span>🚀</span>
           <span>{{ isBatchActionRunning() ? 'Обработка...' : 'Сгенерировать и отправить в LemonBus (➜ Seasons)' }}</span>
@@ -93,7 +93,7 @@
 
         <button
           (click)="clearSelectedRawNews.emit()"
-          class="px-3 py-1.5 rounded-lg bg-dark-800 hover:bg-dark-700 text-slate-300 border border-dark-700 text-xs transition">
+          class="px-3 py-1.5 rounded-lg bg-control hover:bg-tile-subtle text-text-main border border-control-border text-xs transition">
           Снять выбор
         </button>
       </div>
@@ -101,17 +101,17 @@
   }
 
   <!-- Raw News Table -->
-  <div class="bg-dark-850 rounded-xl border border-dark-700/80 overflow-hidden">
+  <div class="bg-tile rounded-xl border border-tile-border shadow-tile overflow-hidden">
     <div class="overflow-x-auto">
       <table class="w-full text-left text-xs">
-        <thead class="bg-dark-800/80 text-slate-400 uppercase tracking-wider text-[11px] border-b border-dark-700/80">
+        <thead class="bg-tile-subtle text-text-secondary uppercase tracking-wider text-[11px] border-b border-tile-border">
           <tr>
             <th class="px-3 py-3 w-8 text-center">
               <input
                 type="checkbox"
                 [checked]="isAllRawNewsSelected()"
                 (change)="toggleAllRawNewsSelect.emit()"
-                class="rounded bg-dark-900 border-dark-600 text-lemon-500 focus:ring-0 focus:ring-offset-0 cursor-pointer"
+                class="rounded bg-control border-control-border text-primary focus:ring-0 focus:ring-offset-0 cursor-pointer"
                 title="Выбрать все новости на текущей странице" />
             </th>
             <th class="px-4 py-3">Статус</th>
@@ -121,15 +121,15 @@
             <th class="px-4 py-3 text-right">Действия</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-dark-750">
+        <tbody class="divide-y divide-tile-border">
           @for (item of rawNewsItems(); track item.id) {
-            <tr class="hover:bg-dark-800/40 transition" [class.bg-dark-800/30]="selectedRawNewsIds().has(item.id)">
+            <tr class="hover:bg-tile-subtle/70 transition" [class.bg-primary-container]="selectedRawNewsIds().has(item.id)">
               <td class="px-3 py-3 text-center whitespace-nowrap">
                 <input
                   type="checkbox"
                   [checked]="selectedRawNewsIds().has(item.id)"
                   (change)="toggleRawNewsSelect.emit(item.id)"
-                  class="rounded bg-dark-900 border-dark-600 text-lemon-500 focus:ring-0 focus:ring-offset-0 cursor-pointer" />
+                  class="rounded bg-control border-control-border text-primary focus:ring-0 focus:ring-offset-0 cursor-pointer" />
               </td>
               <td class="px-4 py-3 whitespace-nowrap">
                 <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border"
@@ -144,34 +144,34 @@
                 </span>
               </td>
               <td class="px-4 py-3 max-w-md">
-                <div class="font-bold text-white hover:text-lemon-400 transition cursor-pointer"
+                <div class="font-bold text-text-main hover:text-primary transition cursor-pointer"
                   (click)="openRawDetail.emit(item)">
                   {{ item.title }}
                 </div>
                 <div class="flex items-center space-x-2 mt-0.5">
                   <a [href]="item.url" target="_blank" rel="noopener noreferrer"
-                    class="text-lemon-400/80 hover:text-lemon-300 text-[11px] truncate max-w-xs inline-flex items-center space-x-1">
+                    class="text-primary hover:underline text-[11px] truncate max-w-xs inline-flex items-center space-x-1">
                     <span>{{ item.url }}</span>
                     <span>↗</span>
                   </a>
                 </div>
                 @if (item.error) {
-                  <div class="text-rose-400 text-[11px] mt-1 font-mono">
+                  <div class="text-rose-700 dark:text-rose-400 text-[11px] mt-1 font-mono">
                     Ошибка: {{ item.error }}
                   </div>
                 }
               </td>
               <td class="px-4 py-3 whitespace-nowrap">
-                <div class="text-slate-200 font-medium">{{ item.watcherTitle || item.watcherId }}</div>
-                <div class="text-slate-400 text-[11px]">{{ item.author || '—' }}</div>
+                <div class="text-text-main font-medium">{{ item.watcherTitle || item.watcherId }}</div>
+                <div class="text-text-secondary text-[11px]">{{ item.author || '—' }}</div>
               </td>
-              <td class="px-4 py-3 whitespace-nowrap text-slate-400 font-mono text-[11px]">
+              <td class="px-4 py-3 whitespace-nowrap text-text-secondary font-mono text-[11px]">
                 {{ formatDate(item.pubDate) }}
               </td>
               <td class="px-4 py-3 whitespace-nowrap text-right space-x-1.5">
                 <button
                   (click)="openRawDetail.emit(item)"
-                  class="px-2.5 py-1 rounded bg-dark-800 hover:bg-dark-700 text-slate-300 border border-dark-700 transition">
+                  class="px-2.5 py-1 rounded bg-control hover:bg-tile-subtle text-text-main border border-control-border transition">
                   Детали
                 </button>
 
@@ -179,14 +179,14 @@
                   <button
                     (click)="convertSingleRawItem.emit(item)"
                     [disabled]="convertingRawIds().has(item.id)"
-                    class="px-2.5 py-1 rounded bg-lemon-500/20 hover:bg-lemon-500/30 text-lemon-400 border border-lemon-500/30 font-semibold transition disabled:opacity-50">
+                    class="px-2.5 py-1 rounded bg-primary-container hover:bg-primary/20 text-primary border border-primary-border font-semibold transition disabled:opacity-50">
                     {{ convertingRawIds().has(item.id) ? '...' : '✨ В Note' }}
                   </button>
 
                   <button
                     (click)="convertAndPublishSingleRawNews.emit(item)"
                     [disabled]="convertingRawIds().has(item.id)"
-                    class="px-2.5 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 font-semibold transition disabled:opacity-50"
+                    class="px-2.5 py-1 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-semibold transition disabled:opacity-50"
                     title="Сгенерировать заметку с AI и сразу отправить в шину LemonBus (➜ Lemon Seasons)">
                     {{ convertingRawIds().has(item.id) ? '...' : '🚀 Note + Bus' }}
                   </button>
@@ -195,10 +195,10 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="6" class="py-12 text-center text-slate-500">
+              <td colspan="6" class="py-12 text-center text-text-secondary">
                 <span class="text-3xl block mb-2">📭</span>
                 <p class="text-sm font-medium">Нет сырых публикаций</p>
-                <p class="text-xs mt-1 text-slate-600">Публикации появятся здесь автоматически после первого опроса вотчеров</p>
+                <p class="text-xs mt-1 text-text-muted">Публикации появятся здесь автоматически после первого опроса вотчеров</p>
               </td>
             </tr>
           }
@@ -207,19 +207,19 @@
     </div>
 
     <!-- Pagination -->
-    <div class="p-3 border-t border-dark-700 flex justify-between items-center text-xs text-slate-400">
+    <div class="p-3 border-t border-tile-border flex justify-between items-center text-xs text-text-secondary">
       <span>Показано {{ rawNewsItems().length > 0 ? rawNewsOffset() + 1 : 0 }}–{{ rawNewsOffset() + rawNewsItems().length }} из {{ rawNewsTotal() }}</span>
       <div class="space-x-2">
         <button
           (click)="prevRawPage.emit()"
           [disabled]="rawNewsOffset() === 0"
-          class="px-3 py-1.5 rounded-lg bg-dark-800 hover:bg-dark-700 text-slate-300 disabled:opacity-40">
+          class="px-3 py-1.5 rounded-lg bg-control hover:bg-tile-subtle text-text-main border border-control-border disabled:opacity-40 transition">
           ← Назад
         </button>
         <button
           (click)="nextRawPage.emit()"
           [disabled]="rawNewsOffset() + rawNewsLimit() >= rawNewsTotal()"
-          class="px-3 py-1.5 rounded-lg bg-dark-800 hover:bg-dark-700 text-slate-300 disabled:opacity-40">
+          class="px-3 py-1.5 rounded-lg bg-control hover:bg-tile-subtle text-text-main border border-control-border disabled:opacity-40 transition">
           Вперёд →
         </button>
       </div>

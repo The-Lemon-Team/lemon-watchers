@@ -36,6 +36,7 @@ export interface WatcherConfig {
   defaultTags: string[];
   isPrimary?: boolean;
   enabled: boolean;
+  icon?: string;
 }
 
 export interface WatcherState {
@@ -58,6 +59,7 @@ export interface WatcherState {
   protocol?: WatcherProtocol;
   pollIntervalSeconds?: number;
   enabled?: boolean;
+  icon?: string;
 }
 
 export interface RawFeedItem {
