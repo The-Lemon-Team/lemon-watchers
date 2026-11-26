@@ -1,5 +1,5 @@
 import dotenv from 'dotenv';
-dotenv.config({ override: true });
+dotenv.config({ override: process.env.NODE_ENV !== 'production' });
 
 export interface AppConfig {
   port: number;
@@ -15,6 +15,7 @@ export interface AppConfig {
   watcherProxyUrl?: string;
   coreCombinatorUrl: string;
   enableCoreCombinator: boolean;
+  projectSlug: string;
   aiServiceUrl: string;
   aiServiceApiKey: string;
   enableAiService: boolean;
@@ -33,7 +34,7 @@ export const config: AppConfig = {
   port: parseInt(process.env.PORT || '3040', 10),
   databaseUrl:
     process.env.DATABASE_URL ||
-    'postgresql://lemon:lemon_secret@127.0.0.1:5434/lemon_calendarium?schema=public',
+    'postgresql://lemon:lemon_secret@127.0.0.1:5437/lemon_watchers?schema=public',
   lemonBusUrl: process.env.LEMON_BUS_URL || 'http://127.0.0.1:3030',
   geminiApiKey: (process.env.GEMINI_API_KEY || '').replace(/^["']|["']$/g, ''),
   geminiModel: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
@@ -51,6 +52,7 @@ export const config: AppConfig = {
       : undefined,
   coreCombinatorUrl: process.env.CORE_COMBINATOR_URL || 'http://127.0.0.1:3000/api',
   enableCoreCombinator: process.env.ENABLE_CORE_COMBINATOR !== 'false',
+  projectSlug: process.env.LEMON_PROJECT_SLUG || 'lemon-watchers',
   aiServiceUrl: process.env.LEMON_AI_SERVICE_URL || 'http://127.0.0.1:3006',
   aiServiceApiKey: process.env.LEMON_AI_API_KEY || 'lai_dev_watchers_key',
   enableAiService: process.env.ENABLE_AI_SERVICE !== 'false',

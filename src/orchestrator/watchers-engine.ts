@@ -49,7 +49,10 @@ export class WatchersEngine {
 
   constructor(private readonly config: AppConfig) {
     this.combinator = config.enableCoreCombinator
-      ? new CoreCombinatorClient({ baseUrl: config.coreCombinatorUrl })
+      ? new CoreCombinatorClient({
+          baseUrl: config.coreCombinatorUrl,
+          projectSlug: config.projectSlug,
+        })
       : undefined;
     this.aiStudio = config.enableAiService
       ? new AiStudioAxon({
@@ -139,6 +142,17 @@ export class WatchersEngine {
   async initialize(): Promise<void> {
     console.log('🍋 [WatchersEngine] Initializing autonomous PostgreSQL schema...');
     await this.db.initSchema();
+
+    if (this.combinator && this.config.enableProjectarium) {
+      const resolution = await this.combinator.resolveAndAttachShard({
+        projectSlug: this.config.projectSlug,
+        projectariumUrl: this.config.projectariumUrl,
+        fallbackBaseUrl: this.config.coreCombinatorUrl,
+      });
+      console.log(
+        `🧩 [WatchersEngine] Core Combinator shard resolved: ${resolution.mode} (${resolution.apiBaseUrl})`
+      );
+    }
 
     if (this.aiStudio) {
       await this.aiStudio
