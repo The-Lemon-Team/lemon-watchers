@@ -12,9 +12,9 @@ const LEMON_ACTIONS_PACKAGES = path.resolve(ROOT_DIR, '../lemon-actions/packages
 const LINKED_PACKAGES = [
   { name: 'core-combinator', dir: 'core-combinator' },
   { name: 'core-combinator-sdk', dir: 'core-combinator-sdk' },
-  { name: 'lemon-ai-neurons', dir: 'lemon-ai-neurons' },
-  { name: 'lemon-media-hub-neurons', dir: 'lemon-media-hub-neurons' },
-  { name: 'lemon-seasons-neurons', dir: 'lemon-seasons-neurons' },
+  { name: 'ai-neurons', dir: 'lemon-ai-neurons' },
+  { name: 'media-hub-neurons', dir: 'lemon-media-hub-neurons' },
+  { name: 'seasons-neurons', dir: 'lemon-seasons-neurons' },
 ];
 
 function getRemoteDockerEnv() {
