@@ -6,33 +6,33 @@
 >
   @if (article(); as item) {
     <!-- Header -->
-    <div class="p-5 border-b border-dark-700 flex items-start justify-between">
+    <div class="p-5 border-b border-tile-border bg-panel flex items-start justify-between">
       <div class="space-y-1 pr-4">
         <div class="flex items-center space-x-2 text-xs">
           @let fInfo = getFolderInfo(item.category);
-          <span class="px-2 py-0.5 rounded-md font-semibold border bg-dark-750 text-slate-300 border-dark-700 text-[11px]">
+          <span class="px-2 py-0.5 rounded-md font-semibold border bg-tile-subtle text-text-main border-tile-border text-[11px]">
             {{ fInfo.icon }} {{ fInfo.title }}
           </span>
-          <span class="text-slate-400 font-medium">{{ item.watcherTitle || item.watcherSlug }}</span>
-          <span class="text-slate-600">•</span>
-          <span class="text-slate-400 font-mono">{{ formatDate(item.publishedAt) }}</span>
+          <span class="text-text-secondary font-medium">{{ item.watcherTitle || item.watcherSlug }}</span>
+          <span class="text-text-muted">•</span>
+          <span class="text-text-secondary font-mono">{{ formatDate(item.publishedAt) }}</span>
         </div>
-        <h3 class="text-base font-bold text-white leading-snug">{{ item.title }}</h3>
+        <h3 class="text-base font-bold text-text-main leading-snug">{{ item.title }}</h3>
       </div>
-      <button (click)="close.emit()" class="text-slate-400 hover:text-white text-lg" aria-label="Закрыть">✕</button>
+      <button (click)="close.emit()" class="text-text-secondary hover:text-text-main text-lg transition" aria-label="Закрыть">✕</button>
     </div>
 
     <!-- Body -->
     <div class="p-5 overflow-y-auto custom-scrollbar space-y-4 text-xs">
       <!-- Cover image & Media Hub / AI actions -->
       @if (item.coverUrl || item.coverThumbnailUrl) {
-        <div class="relative rounded-xl overflow-hidden border border-dark-700 bg-dark-900">
+        <div class="relative rounded-xl overflow-hidden border border-tile-border bg-tile-muted">
           <img
             [src]="item.coverUrl || item.coverThumbnailUrl"
             [alt]="item.title"
             class="w-full max-h-56 object-cover" />
           @if (item.rawPayload?.['coverSource']) {
-            <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-dark-900/85 border border-dark-700 text-[10px] font-semibold text-slate-200 backdrop-blur">
+            <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-black/75 border border-white/15 text-[10px] font-semibold text-white backdrop-blur">
               {{ item.rawPayload?.['coverSource'] === 'original' ? '🖼️ Оригинал' : '🎨 AI-обложка' }}
             </span>
           }
@@ -40,13 +40,13 @@
             <button
               (click)="fetchOriginalCover.emit(item)"
               [disabled]="fetchingOriginalCoverIds().has(item.id)"
-              class="px-2.5 py-1 rounded-lg bg-dark-900/85 hover:bg-dark-800 text-emerald-300 border border-emerald-500/30 text-[11px] font-semibold backdrop-blur transition disabled:opacity-50">
+              class="px-2.5 py-1 rounded-lg bg-black/75 hover:bg-black/90 text-emerald-300 border border-emerald-500/40 text-[11px] font-semibold backdrop-blur transition disabled:opacity-50">
               {{ fetchingOriginalCoverIds().has(item.id) ? 'Загрузка...' : '🖼️ Загрузить оригинал' }}
             </button>
             <button
               (click)="generateCover.emit(item)"
               [disabled]="generatingCoverIds().has(item.id)"
-              class="px-2.5 py-1 rounded-lg bg-dark-900/85 hover:bg-dark-800 text-lemon-400 border border-lemon-500/30 text-[11px] font-semibold backdrop-blur transition disabled:opacity-50">
+              class="px-2.5 py-1 rounded-lg bg-black/75 hover:bg-black/90 text-amber-300 border border-amber-400/40 text-[11px] font-semibold backdrop-blur transition disabled:opacity-50">
               {{ generatingCoverIds().has(item.id) ? 'Генерация...' : '🎨 Перегенерировать обложку' }}
             </button>
           </div>
@@ -54,57 +54,57 @@
       }
 
       <!-- AI Tools Bar -->
-      <div class="flex flex-wrap items-center justify-between gap-2 bg-dark-800/70 p-2.5 rounded-xl border border-dark-750">
-        <span class="text-[11px] font-semibold text-slate-400">✨ AI-помощь &amp; Media Hub:</span>
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-tile-subtle p-2.5 rounded-xl border border-tile-border">
+        <span class="text-[11px] font-semibold text-text-secondary">✨ AI-помощь &amp; Media Hub:</span>
         <div class="flex flex-wrap items-center gap-1.5">
           @if (!item.coverUrl && !item.coverThumbnailUrl) {
             <button
               (click)="fetchOriginalCover.emit(item)"
               [disabled]="fetchingOriginalCoverIds().has(item.id)"
-              class="px-2.5 py-1 rounded-lg bg-dark-750 hover:bg-dark-700 text-emerald-300 border border-emerald-500/30 text-[11px] font-medium transition disabled:opacity-50">
+              class="px-2.5 py-1 rounded-lg bg-control hover:bg-tile text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[11px] font-medium transition disabled:opacity-50">
               {{ fetchingOriginalCoverIds().has(item.id) ? '⏳ Оригинал...' : '🖼️ Оригинальная обложка' }}
             </button>
             <button
               (click)="generateCover.emit(item)"
               [disabled]="generatingCoverIds().has(item.id)"
-              class="px-2.5 py-1 rounded-lg bg-dark-750 hover:bg-dark-700 text-amber-300 border border-amber-500/30 text-[11px] font-medium transition disabled:opacity-50">
+              class="px-2.5 py-1 rounded-lg bg-control hover:bg-tile text-amber-700 dark:text-amber-300 border border-amber-500/30 text-[11px] font-medium transition disabled:opacity-50">
               {{ generatingCoverIds().has(item.id) ? '⏳ Обложка...' : '🎨 Сгенерировать обложку' }}
             </button>
           }
           <button
             (click)="assistContent.emit({ article: item, action: 'rewrite' })"
             [disabled]="assistingArticleIds().has(item.id)"
-            class="px-2.5 py-1 rounded-lg bg-dark-750 hover:bg-dark-700 text-sky-300 border border-sky-500/30 text-[11px] font-medium transition disabled:opacity-50">
+            class="px-2.5 py-1 rounded-lg bg-control hover:bg-tile text-sky-700 dark:text-sky-300 border border-sky-500/30 text-[11px] font-medium transition disabled:opacity-50">
             {{ assistingArticleIds().has(item.id) ? '⏳...' : '✍️ Переписать яснее' }}
           </button>
           <button
             (click)="assistContent.emit({ article: item, action: 'expand' })"
             [disabled]="assistingArticleIds().has(item.id)"
-            class="px-2.5 py-1 rounded-lg bg-dark-750 hover:bg-dark-700 text-violet-300 border border-violet-500/30 text-[11px] font-medium transition disabled:opacity-50">
+            class="px-2.5 py-1 rounded-lg bg-control hover:bg-tile text-violet-700 dark:text-violet-300 border border-violet-500/30 text-[11px] font-medium transition disabled:opacity-50">
             🔍 Дополнить контекст
           </button>
           <button
             (click)="assistContent.emit({ article: item, action: 'summarize' })"
             [disabled]="assistingArticleIds().has(item.id)"
-            class="px-2.5 py-1 rounded-lg bg-dark-750 hover:bg-dark-700 text-emerald-300 border border-emerald-500/30 text-[11px] font-medium transition disabled:opacity-50">
+            class="px-2.5 py-1 rounded-lg bg-control hover:bg-tile text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[11px] font-medium transition disabled:opacity-50">
             ⚡ Сжать выжимку
           </button>
         </div>
       </div>
 
       <!-- Resonance pill -->
-      <div class="flex items-center justify-between bg-dark-800 p-3 rounded-xl border border-dark-750">
+      <div class="flex items-center justify-between bg-tile-subtle p-3 rounded-xl border border-tile-border">
         <div class="flex items-center space-x-2">
           <span class="text-lg">⚡</span>
           <div>
-            <div class="font-bold text-white text-sm">Резонанс: {{ item.resonanceScore }}/100</div>
-            <div class="text-slate-400 text-[11px]">AI-оценка важности и виральности публикации</div>
+            <div class="font-bold text-text-main text-sm">Резонанс: {{ item.resonanceScore }}/100</div>
+            <div class="text-text-secondary text-[11px]">AI-оценка важности и виральности публикации</div>
           </div>
         </div>
         @if (item.author) {
-          <div class="text-right text-slate-400">
+          <div class="text-right text-text-secondary">
             <span>Автор: </span>
-            <span class="text-slate-200 font-medium">{{ item.author }}</span>
+            <span class="text-text-main font-medium">{{ item.author }}</span>
           </div>
         }
       </div>
@@ -112,8 +112,8 @@
       <!-- Summary section -->
       @if (item.summary) {
         <div>
-          <h4 class="text-lemon-400 font-bold uppercase tracking-wider text-[11px] mb-1">Выжимка (AI Digest)</h4>
-          <div class="p-3.5 rounded-xl bg-lemon-500/5 border border-lemon-500/20 text-slate-200 text-xs sm:text-sm leading-relaxed">
+          <h4 class="text-primary font-bold uppercase tracking-wider text-[11px] mb-1">Выжимка (AI Digest)</h4>
+          <div class="p-3.5 rounded-xl bg-primary-container border border-primary-border text-text-main text-xs sm:text-sm leading-relaxed">
             {{ item.summary }}
           </div>
         </div>
@@ -122,10 +122,10 @@
       <!-- Tags -->
       @if (item.tags && item.tags.length > 0) {
         <div>
-          <h4 class="text-slate-400 font-bold uppercase tracking-wider text-[11px] mb-1.5">Тематические теги</h4>
+          <h4 class="text-text-secondary font-bold uppercase tracking-wider text-[11px] mb-1.5">Тематические теги</h4>
           <div class="flex flex-wrap gap-1.5">
             @for (t of item.tags; track t) {
-              <span class="px-2 py-0.5 rounded bg-dark-800 text-slate-300 border border-dark-700 text-xs">#{{ t }}</span>
+              <span class="px-2 py-0.5 rounded bg-tile-subtle text-text-main border border-tile-border text-xs">#{{ t }}</span>
             }
           </div>
         </div>
@@ -135,23 +135,23 @@
       @if (item.content) {
         <div>
           <div class="flex items-center justify-between gap-2 mb-1">
-            <h4 class="text-slate-400 font-bold uppercase tracking-wider text-[11px]">Контент статьи</h4>
+            <h4 class="text-text-secondary font-bold uppercase tracking-wider text-[11px]">Контент статьи</h4>
             <div class="flex items-center gap-1.5">
               @if (item.rawPayload?.['sourceLanguage']) {
-                <span class="px-1.5 py-0.5 rounded bg-dark-800 border border-dark-700 text-[10px] font-mono uppercase text-slate-300">
+                <span class="px-1.5 py-0.5 rounded bg-tile-subtle border border-tile-border text-[10px] font-mono uppercase text-text-main">
                   {{ item.rawPayload?.['sourceLanguage'] }}
                 </span>
               }
               @if (item.rawPayload?.['contentOrigin']; as origin) {
                 <span
                   class="px-2 py-0.5 rounded-md border text-[10px] font-semibold"
-                  [ngClass]="origin === 'ai_generated' ? 'bg-amber-500/10 text-amber-300 border-amber-500/30' : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'">
+                  [ngClass]="origin === 'ai_generated' ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30' : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'">
                   {{ origin === 'feed' ? '📡 Оригинал (RSS)' : origin === 'scraped' ? '🌐 Оригинал (сайт)' : '🤖 Текст AI' }}
                 </span>
               }
             </div>
           </div>
-          <div class="p-3.5 rounded-xl bg-dark-800/80 border border-dark-750 text-slate-300 max-h-48 overflow-y-auto custom-scrollbar whitespace-pre-wrap leading-relaxed">
+          <div class="p-3.5 rounded-xl bg-tile-subtle border border-tile-border text-text-main max-h-48 overflow-y-auto custom-scrollbar whitespace-pre-wrap leading-relaxed">
             {{ item.content }}
           </div>
         </div>
@@ -159,29 +159,29 @@
     </div>
 
     <!-- Footer -->
-    <div class="p-4 border-t border-dark-700 bg-dark-800/40 flex items-center justify-between">
-      <div class="text-slate-500 font-mono text-[11px] truncate max-w-xs">
+    <div class="p-4 border-t border-tile-border bg-tile-subtle/60 flex items-center justify-between">
+      <div class="text-text-muted font-mono text-[11px] truncate max-w-xs">
         ID: {{ item.id }}
       </div>
       <div class="flex items-center space-x-2">
         @if (item.busPublishedAt) {
-          <span class="px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/20 text-xs font-mono">
+          <span class="px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 text-xs font-mono">
             ✅ На модерации в LemonBus ({{ formatDate(item.busPublishedAt) }})
           </span>
         } @else {
           <button
             (click)="publishSingleToBus.emit(item)"
             [disabled]="publishingBusIds().has(item.id)"
-            class="px-3 py-1.5 rounded-lg bg-dark-750 hover:bg-dark-700 text-lemon-400 border border-lemon-500/30 font-bold text-xs flex items-center space-x-1.5 transition disabled:opacity-50">
+            class="px-3 py-1.5 rounded-lg bg-control hover:bg-tile-subtle text-primary border border-primary-border font-bold text-xs flex items-center space-x-1.5 transition disabled:opacity-50">
             <span>📤</span>
             <span>{{ publishingBusIds().has(item.id) ? 'Отправка...' : 'На модерацию в LemonBus' }}</span>
           </button>
         }
-        <a [href]="item.url" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-lg bg-lemon-500 hover:bg-lemon-400 text-slate-950 font-bold text-xs flex items-center space-x-1 transition">
+        <a [href]="item.url" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-on-primary font-bold text-xs flex items-center space-x-1 transition">
           <span>Открыть на сайте</span>
           <span>↗</span>
         </a>
-        <button (click)="close.emit()" class="px-3 py-1.5 rounded-lg bg-dark-750 hover:bg-dark-700 text-slate-300 text-xs">Закрыть</button>
+        <button (click)="close.emit()" class="px-3 py-1.5 rounded-lg bg-control hover:bg-tile-subtle border border-control-border text-text-main text-xs transition">Закрыть</button>
       </div>
     </div>
   }

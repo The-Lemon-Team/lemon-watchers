@@ -77,6 +77,7 @@ export class WatchersController {
       pollIntervalSeconds: parseInt(body.pollIntervalSeconds || '900', 10),
       defaultTags: Array.isArray(body.defaultTags) ? body.defaultTags : [],
       enabled: body.enabled !== false,
+      icon: body.icon || undefined,
     };
 
     const watcherState = await this.engine.addWatcher(watcherConfig);

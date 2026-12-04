@@ -14,6 +14,7 @@ export const AI_SOURCES: WatcherConfig[] = [
     defaultTags: ['ai', 'anthropic', 'claude', 'llm'],
     isPrimary: true,
     enabled: true,
+    icon: 'https://www.google.com/s2/favicons?domain=anthropic.com&sz=128',
   },
   {
     id: 'w-deepmind-blog',
@@ -28,6 +29,7 @@ export const AI_SOURCES: WatcherConfig[] = [
     defaultTags: ['ai', 'deepmind', 'gemini', 'gemma'],
     isPrimary: true,
     enabled: true,
+    icon: 'https://www.google.com/s2/favicons?domain=deepmind.google&sz=128',
   },
   {
     id: 'w-huggingface-papers',
@@ -42,6 +44,7 @@ export const AI_SOURCES: WatcherConfig[] = [
     defaultTags: ['ai', 'papers', 'huggingface', 'research'],
     isPrimary: false,
     enabled: true,
+    icon: 'https://www.google.com/s2/favicons?domain=huggingface.co&sz=128',
   },
   {
     id: 'w-localllama-rss',
@@ -56,6 +59,7 @@ export const AI_SOURCES: WatcherConfig[] = [
     defaultTags: ['ai', 'localllama', 'open-source', 'quantization'],
     isPrimary: false,
     enabled: true,
+    icon: 'https://www.google.com/s2/favicons?domain=reddit.com&sz=128',
   },
   {
     id: 'w-openai-releases',
@@ -70,6 +74,7 @@ export const AI_SOURCES: WatcherConfig[] = [
     defaultTags: ['ai', 'openai', 'gpt', 'api'],
     isPrimary: true,
     enabled: true,
+    icon: 'https://www.google.com/s2/favicons?domain=openai.com&sz=128',
   },
   // Russian AI & Neural Networks feeds (ai-ru)
   {

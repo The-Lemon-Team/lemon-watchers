@@ -543,7 +543,7 @@ export class WatcherNeuron {
     }
   }
 
-  private patchState(patch: Partial<WatcherState>): void {
+  public patchState(patch: Partial<WatcherState>): void {
     this.state$.next({
       ...this.state$.getValue(),
       ...patch,

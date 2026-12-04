@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS lemon_watchers (
   total_items_ingested INT NOT NULL DEFAULT 0,
   last_latency_ms INT NOT NULL DEFAULT 0,
   enabled BOOLEAN NOT NULL DEFAULT true,
+  icon TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

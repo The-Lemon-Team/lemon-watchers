@@ -1,4 +1,4 @@
-﻿import pg from 'pg';
+import pg from 'pg';
 import crypto from 'node:crypto';
 import {
   WatcherConfig,
@@ -61,6 +61,7 @@ CREATE TABLE IF NOT EXISTS lemon_watchers (
   last_latency_ms INT NOT NULL DEFAULT 0,
   is_primary BOOLEAN NOT NULL DEFAULT false,
   enabled BOOLEAN NOT NULL DEFAULT true,
+  icon TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -362,6 +363,7 @@ export class DatabaseService {
       ALTER TABLE lemon_watcher_folders ADD COLUMN IF NOT EXISTS sort_order INT NOT NULL DEFAULT 100;
       ALTER TABLE lemon_watchers ADD COLUMN IF NOT EXISTS consecutive_failures INT NOT NULL DEFAULT 0;
       ALTER TABLE lemon_watchers ADD COLUMN IF NOT EXISTS is_primary BOOLEAN NOT NULL DEFAULT false;
+      ALTER TABLE lemon_watchers ADD COLUMN IF NOT EXISTS icon TEXT;
       ALTER TABLE lemon_watcher_items ADD COLUMN IF NOT EXISTS title TEXT NOT NULL DEFAULT '';
       ALTER TABLE lemon_watcher_items ADD COLUMN IF NOT EXISTS summary TEXT DEFAULT '';
       ALTER TABLE lemon_watcher_items ADD COLUMN IF NOT EXISTS content TEXT DEFAULT '';
@@ -429,8 +431,8 @@ export class DatabaseService {
     const res = await this.pool.query(
       `INSERT INTO lemon_watchers (
         id, slug, title, description, category, feed_slug, url, protocol,
-        poll_interval_seconds, cron_expression, default_tags, is_primary, enabled
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+        poll_interval_seconds, cron_expression, default_tags, is_primary, enabled, icon
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
       ON CONFLICT (id) DO UPDATE SET
         title = EXCLUDED.title,
         description = EXCLUDED.description,
@@ -444,6 +446,7 @@ export class DatabaseService {
         cron_expression = EXCLUDED.cron_expression,
         default_tags = EXCLUDED.default_tags,
         is_primary = EXCLUDED.is_primary,
+        icon = COALESCE(EXCLUDED.icon, lemon_watchers.icon),
         enabled = lemon_watchers.enabled,
         updated_at = NOW()
       RETURNING *`,
@@ -461,6 +464,7 @@ export class DatabaseService {
         JSON.stringify(config.defaultTags || []),
         Boolean(config.isPrimary),
         config.enabled,
+        config.icon || null,
       ]
     );
 
@@ -1275,6 +1279,7 @@ export class DatabaseService {
       pollIntervalSeconds: number;
       defaultTags: string[];
       enabled: boolean;
+      icon: string;
     }>
   ): Promise<WatcherState | null> {
     const res = await this.pool.query(
@@ -1291,6 +1296,7 @@ export class DatabaseService {
         default_tags = CASE WHEN $8::jsonb IS NOT NULL THEN $8::jsonb ELSE default_tags END,
         enabled = COALESCE($9::boolean, enabled),
         status = CASE WHEN $9::boolean = false THEN 'PAUSED' ELSE status END,
+        icon = CASE WHEN $11::text IS NOT NULL THEN $11::text ELSE icon END,
         updated_at = NOW()
        WHERE id = $1 OR slug = $1
        RETURNING *`,
@@ -1305,6 +1311,7 @@ export class DatabaseService {
         updates.defaultTags ? JSON.stringify(updates.defaultTags) : null,
         typeof updates.enabled === 'boolean' ? updates.enabled : null,
         updates.feedSlug ?? null,
+        updates.icon !== undefined ? updates.icon : null,
       ]
     );
 
@@ -1431,6 +1438,7 @@ export class DatabaseService {
       pollIntervalSeconds: row.poll_interval_seconds,
       isPrimary: Boolean(row.is_primary),
       enabled: row.enabled,
+      icon: row.icon || undefined,
     };
   }
 

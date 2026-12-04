@@ -1,0 +1,11 @@
+.git
+node_modules
+frontend/node_modules
+.env
+.env.*
+coverage
+test
+test-artifacts
+scratch
+*.log
+.angular

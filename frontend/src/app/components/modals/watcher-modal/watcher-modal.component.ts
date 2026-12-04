@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ModalComponent } from '../../modal.component';
 import { WatcherFolder, WatcherState } from '../../../models';
+import { getFaviconUrl, isEmoji } from '../../../utils/formatters';
 
 export interface WatcherFormData {
   id?: string;
@@ -14,6 +15,7 @@ export interface WatcherFormData {
   pollIntervalMinutes: number;
   defaultTags: string;
   description: string;
+  icon?: string;
 }
 
 @Component({
@@ -45,6 +47,10 @@ export class WatcherModalComponent {
   pollIntervalMinutes = 15;
   defaultTags = '';
   description = '';
+  icon = '';
+
+  getFaviconUrl = getFaviconUrl;
+  isEmoji = isEmoji;
 
   constructor() {
     effect(() => {
@@ -61,6 +67,7 @@ export class WatcherModalComponent {
         this.pollIntervalMinutes = Math.round((editItem.pollIntervalSeconds || 900) / 60);
         this.defaultTags = '';
         this.description = '';
+        this.icon = editItem.icon || '';
       } else {
         this.id = '';
         this.title = '';
@@ -71,6 +78,7 @@ export class WatcherModalComponent {
         this.pollIntervalMinutes = 15;
         this.defaultTags = '';
         this.description = '';
+        this.icon = '';
       }
     });
   }
@@ -100,6 +108,7 @@ export class WatcherModalComponent {
       pollIntervalMinutes: this.pollIntervalMinutes || 15,
       defaultTags: this.defaultTags.trim(),
       description: this.description.trim(),
+      icon: this.icon.trim() || undefined,
     });
   }
 }

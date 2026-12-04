@@ -11,6 +11,8 @@
     "build:backend": "tsc",
     "build:frontend": "pnpm run --prefix frontend build",
     "dev:frontend": "pnpm run --prefix frontend start",
+    "remote:status": "node scripts/remote-stand.mjs status",
+    "remote:deploy": "node scripts/remote-stand.mjs deploy",
     "test": "vitest run test"
   },
   "dependencies": {

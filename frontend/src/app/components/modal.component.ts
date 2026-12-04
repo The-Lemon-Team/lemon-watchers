@@ -18,7 +18,7 @@ import { CommonModule, DOCUMENT } from '@angular/common';
   template: `
     @if (isOpen()) {
       <div
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 dark:bg-black/70 backdrop-blur-sm animate-fade"
         [class]="backdropClass()"
         [style.z-index]="zIndex"
         (mousedown)="onBackdropMouseDown($event)"
@@ -28,7 +28,7 @@ import { CommonModule, DOCUMENT } from '@angular/common';
         tabindex="-1"
       >
         <div
-          class="bg-dark-850 border border-dark-700 rounded-2xl w-full shadow-2xl transition-all"
+          class="bg-panel text-text-main border border-tile-border rounded-2xl w-full shadow-panel transition-all"
           [ngClass]="[maxWidth(), panelClass()]"
           (mousedown)="$event.stopPropagation()"
           (click)="$event.stopPropagation()"

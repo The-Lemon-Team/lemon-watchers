@@ -14,6 +14,7 @@ export const FRONTIER_SOURCES: WatcherConfig[] = [
     defaultTags: ['hardware', 'chips', '3dnews', 'technology'],
     isPrimary: true,
     enabled: true,
+    icon: 'https://www.google.com/s2/favicons?domain=3dnews.ru&sz=128',
   },
   {
     id: 'w-theverge',
@@ -28,6 +29,7 @@ export const FRONTIER_SOURCES: WatcherConfig[] = [
     defaultTags: ['technology', 'verge', 'gadgets'],
     isPrimary: true,
     enabled: true,
+    icon: 'https://www.google.com/s2/favicons?domain=theverge.com&sz=128',
   },
   {
     id: 'w-arstechnica',
@@ -42,6 +44,7 @@ export const FRONTIER_SOURCES: WatcherConfig[] = [
     defaultTags: ['science', 'engineering', 'arstechnica'],
     isPrimary: false,
     enabled: true,
+    icon: 'https://www.google.com/s2/favicons?domain=arstechnica.com&sz=128',
   },
   {
     id: 'w-xakep-feed',
@@ -56,6 +59,7 @@ export const FRONTIER_SOURCES: WatcherConfig[] = [
     defaultTags: ['securitylab', 'infosec', 'reverse-engineering', 'exploits'],
     isPrimary: true,
     enabled: true,
+    icon: 'https://www.google.com/s2/favicons?domain=securitylab.ru&sz=128',
   },
   // Extended English Frontier & Tech news feeds (frontier-en)
   {

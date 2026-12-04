@@ -57,7 +57,7 @@ export class WatchersEngine {
     this.combinator = config.enableCoreCombinator
       ? new CoreCombinatorClient({
           baseUrl: config.coreCombinatorUrl,
-          projectSlug: config.coreShardProjectSlug || 'lemon-watchers',
+          projectSlug: config.coreShardProjectSlug || config.projectSlug || 'lemon-watchers',
         })
       : undefined;
     this.aiStudio = config.enableAiService
@@ -149,9 +149,12 @@ export class WatchersEngine {
     console.log('🍋 [WatchersEngine] Initializing autonomous PostgreSQL schema...');
     await this.db.initSchema();
 
+    // Shard discovery is independent from Projectarium app registration (ENABLE_PROJECTARIUM):
+    // the combinator must be retargeted even when self-registration is turned off.
     if (this.combinator) {
-      const slug = this.config.coreShardProjectSlug || 'lemon-watchers';
-      const discoveryUrl = this.config.shardDiscoveryUrl || this.config.coreCombinatorUrl;
+      const slug = this.config.coreShardProjectSlug || this.config.projectSlug || 'lemon-watchers';
+      const discoveryUrl =
+        this.config.shardDiscoveryUrl || this.config.projectariumUrl || this.config.coreCombinatorUrl;
       const resolution = await this.combinator
         .resolveAndAttachShard({
           projectSlug: slug,
@@ -414,15 +417,16 @@ export class WatchersEngine {
       if (updates.protocol) neuron.config.protocol = updates.protocol;
       if (updates.pollIntervalSeconds) neuron.config.pollIntervalSeconds = updates.pollIntervalSeconds;
       if (updates.defaultTags) neuron.config.defaultTags = updates.defaultTags;
-      if (urlChanged) {
-        neuron.state$.next({
-          ...neuron.state,
-          url: updates.url,
-          protocol: updates.protocol || neuron.config.protocol,
-          etag: null,
-          lastModified: null,
-        });
-      }
+      if (updates.icon !== undefined) neuron.config.icon = updates.icon;
+      neuron.patchState({
+        title: neuron.config.title,
+        category: neuron.config.category,
+        url: neuron.config.url,
+        protocol: neuron.config.protocol,
+        pollIntervalSeconds: neuron.config.pollIntervalSeconds,
+        icon: neuron.config.icon,
+        ...(urlChanged ? { etag: null, lastModified: null } : {}),
+      });
       if (typeof updates.enabled === 'boolean') {
         neuron.config.enabled = updates.enabled;
         if (updates.enabled) {

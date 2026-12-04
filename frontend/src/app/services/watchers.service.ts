@@ -136,6 +136,7 @@ export class WatchersService {
     pollIntervalSeconds?: number;
     defaultTags?: string[];
     description?: string;
+    icon?: string;
   }): Observable<{ config: any; state: WatcherState }> {
     return this.http.post<{ config: any; state: WatcherState }>(
       `${this.apiBase}/watchers`,
@@ -164,6 +165,7 @@ export class WatchersService {
       pollIntervalSeconds: number;
       defaultTags: string[];
       enabled: boolean;
+      icon: string;
     }>
   ): Observable<{ message: string; watcher: WatcherState }> {
     return this.http.patch<{ message: string; watcher: WatcherState }>(

@@ -85,12 +85,20 @@
 | **Хабр & IT** | `pub-habr-best` | RSS | `https://habr.com/ru/rss/best/` | `spark-habr` |
 | **Хабр & IT** | `pub-habr-news` | RSS | `https://habr.com/ru/rss/news/` | `spark-habr` |
 | **Хабр & IT** | `pub-habr-develop` | RSS | `https://habr.com/ru/rss/flows/develop/all/` | `spark-habr` |
+| **Хабр & IT** | `pub-habr-admin` | RSS | `https://habr.com/ru/rss/flows/admin/all/` | `spark-habr` |
+| **Хабр & IT** | `pub-tproger` | RSS | `https://tproger.ru/feed/` | `spark-habr` |
+| **Хабр & IT** | `pub-opennet` | RSS | `https://www.opennet.ru/opennews/opennews_all_utf.rss` | `spark-habr` |
+| **Хабр & IT** | `pub-selectel-blog` | RSS | `https://selectel.ru/blog/feed/` | `spark-habr` |
+| **Хабр & IT** | `pub-proglib` | RSS | `https://proglib.io/feed` | `spark-habr` |
+| **Хабр & IT** | `pub-servernews` | RSS | `https://servernews.ru/news/rss/` | `spark-habr` |
 | **Политика & Мир** | `pub-tass-world` | RSS | `https://tass.ru/rss/v-mire.xml` | `spark-politics` |
 | **Политика & Мир** | `pub-interfax-main` | RSS | `https://www.interfax.ru/rss.asp` | `spark-politics` |
 | **Политика & Мир** | `pub-rbc-news` | RSS | `https://rssexport.rbc.ru/rbcnews/news/30/full.rss` | `spark-politics` |
 | **Фронтир & Tech** | `pub-3dnews-news` | RSS | `https://3dnews.ru/news/rss/` | `spark-news-and-frontier` |
 | **Фронтир & Tech** | `pub-theverge` | Atom | `https://www.theverge.com/rss/index.xml` | `spark-news-and-frontier` |
 | **Фронтир & Tech** | `pub-arstechnica` | RSS | `https://feeds.arstechnica.com/arstechnica/index` | `spark-news-and-frontier` |
+| **Фронтир & Tech** | `pub-cnews` | RSS | `https://www.cnews.ru/inc/rss/news.xml` | `spark-news-and-frontier` |
+| **Фронтир & Tech** | `pub-computerra` | RSS | `https://www.computerra.ru/feed/` | `spark-news-and-frontier` |
 | **Фронтир & Tech** | `pub-xakep-feed` | RSS | `https://xakep.ru/feed/` | `spark-xakep` |
 
 ---

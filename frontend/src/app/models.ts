@@ -41,6 +41,7 @@ export interface WatcherState {
   protocol?: WatcherProtocol;
   pollIntervalSeconds?: number;
   enabled?: boolean;
+  icon?: string;
 }
 
 export interface WatcherArticle {
