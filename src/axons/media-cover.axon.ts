@@ -84,7 +84,7 @@ export class MediaCoverAxon {
   }
 
   /**
-   * Extracts original cover URL from article HTML (og:image, twitter:image, link[rel=image_src], or <img>).
+   * Extracts original cover URL from article HTML (og:image, twitter:image, Schema.org ImageObject, vk:image, link[rel=image_src], JSON-LD, or <img>).
    */
   extractOriginalImageFromHtml(html: string, baseUrl?: string): string | null {
     if (!html) return null;
@@ -93,6 +93,10 @@ export class MediaCoverAxon {
       /<meta\b[^>]*\b(?:property|name)=["'](?:og:image:secure_url|og:image:url|og:image|twitter:image:src|twitter:image)["'][^>]*\bcontent=["']([^"']+)["'][^>]*>/gi,
       /<meta\b[^>]*\bcontent=["']([^"']+)["'][^>]*\b(?:property|name)=["'](?:og:image:secure_url|og:image:url|og:image|twitter:image:src|twitter:image)["'][^>]*>/gi,
       /<meta\b[^>]*\bitemprop=["']image["'][^>]*\bcontent=["']([^"']+)["'][^>]*>/gi,
+      /<meta\b[^>]*\bcontent=["']([^"']+)["'][^>]*\bitemprop=["']image["'][^>]*>/gi,
+      /\bitemprop=["']image["'][^>]*\bitemtype=["'][^"']*ImageObject["'][^>]*>[\s\S]{0,600}?<link\b[^>]*\bitemprop=["'](?:url|contentUrl)["'][^>]*\bhref=["']([^"']+)["'][^>]*>/gi,
+      /<meta\b[^>]*\b(?:property|name)=["']vk:image["'][^>]*\bcontent=["']([^"']+)["'][^>]*>/gi,
+      /<meta\b[^>]*\bcontent=["']([^"']+)["'][^>]*\b(?:property|name)=["']vk:image["'][^>]*>/gi,
       /<link\b[^>]*\brel=["']image_src["'][^>]*\bhref=["']([^"']+)["'][^>]*>/gi,
       /<link\b[^>]*\bhref=["']([^"']+)["'][^>]*\brel=["']image_src["'][^>]*>/gi,
     ];
@@ -105,13 +109,52 @@ export class MediaCoverAxon {
       }
     }
 
+    const jsonLdImg = this.extractImageFromJsonLd(html, baseUrl);
+    if (jsonLdImg) return jsonLdImg;
+
     return extractFirstImageFromHtml(html, baseUrl) || null;
+  }
+
+  private extractImageFromJsonLd(html: string, baseUrl?: string): string | null {
+    const scriptRe = /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+    let m: RegExpExecArray | null;
+    while ((m = scriptRe.exec(html)) !== null) {
+      const rawJson = m[1]?.trim();
+      if (!rawJson) continue;
+      try {
+        const parsed = JSON.parse(rawJson);
+        const nodes = Array.isArray(parsed)
+          ? parsed
+          : Array.isArray(parsed?.['@graph'])
+            ? parsed['@graph']
+            : [parsed];
+        for (const node of nodes) {
+          const img = node?.image;
+          const candidate =
+            typeof img === 'string'
+              ? img
+              : Array.isArray(img)
+                ? typeof img[0] === 'string'
+                  ? img[0]
+                  : img[0]?.url || img[0]?.contentUrl
+                : img?.url || img?.contentUrl;
+          const resolved = resolveCandidateImageUrl(candidate, baseUrl);
+          if (resolved) return resolved;
+        }
+      } catch {
+        // Ignore invalid JSON-LD blocks
+      }
+    }
+    return null;
   }
 
   /**
    * Fetches an article webpage and extracts its og:image / twitter:image cover URL.
    */
-  async fetchOriginalImageUrlFromPage(articleUrl: string): Promise<string | null> {
+  async fetchOriginalImageUrlFromPage(
+    articleUrl: string,
+    timeoutMs = 6000
+  ): Promise<string | null> {
     if (!articleUrl || !/^https?:\/\//i.test(articleUrl)) return null;
 
     try {
@@ -120,8 +163,9 @@ export class MediaCoverAxon {
         headers: {
           'User-Agent': DEFAULT_USER_AGENT,
           Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7',
         },
-        signal: AbortSignal.timeout(6000),
+        signal: AbortSignal.timeout(timeoutMs),
       };
       if (this.proxyAgent) {
         fetchOptions.agent = this.proxyAgent;
@@ -139,7 +183,7 @@ export class MediaCoverAxon {
         return null;
       }
 
-      const html = (await res.text()).slice(0, 300_000);
+      const html = (await res.text()).slice(0, 450_000);
       return this.extractOriginalImageFromHtml(html, articleUrl);
     } catch {
       return null;

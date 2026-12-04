@@ -77,7 +77,7 @@
 | **AI & Нейросети** | `pub-deepmind-blog` | RSS | `https://deepmind.google/discover/blog/rss.xml` | `spark-ai` |
 | **AI & Нейросети** | `pub-huggingface-papers` | JSON API | `https://huggingface.co/api/daily_papers` | `spark-ai` |
 | **AI & Нейросети** | `pub-localllama-rss` | Atom | `https://www.reddit.com/r/LocalLLaMA/.rss` | `spark-ai` |
-| **AI & Нейросети** | `pub-openai-releases` | Atom | `https://github.com/openai/openai-python/releases.atom` | `spark-ai` |
+| **AI & Нейросети** | `pub-openai-releases` | RSS | `https://openai.com/news/rss.xml` | `spark-ai` |
 | **Кибербезопасность** | `pub-thehackernews` | RSS | `https://feeds.feedburner.com/TheHackersNews` | `spark-cyber-security` |
 | **Кибербезопасность** | `pub-bleepingcomputer` | RSS | `https://www.bleepingcomputer.com/feed/` | `spark-cyber-security` |
 | **Кибербезопасность** | `pub-cisa-kev` | JSON API | `https://www.cisa.gov/sites/default/files/...` | `spark-cyber-security` |

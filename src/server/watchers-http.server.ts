@@ -6,7 +6,11 @@ import crypto from 'node:crypto';
 import { fileURLToPath, URL } from 'node:url';
 import { WatchersEngine } from '../orchestrator/watchers-engine.js';
 import { fetchFeedItems } from '../axons/rss-atom-fetcher.axon.js';
-import { WatcherConfig, WatcherProtocol } from '../types/watcher.types.js';
+import {
+  WatcherConfig,
+  WatcherProtocol,
+  resolveDefaultFeedSlugForCategory,
+} from '../types/watcher.types.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -170,13 +174,14 @@ export class WatchersHttpServer {
         .replace(/^-|-$/g, '') || `pub-${Date.now()}`;
       const slug = baseSlug.startsWith('pub-') ? baseSlug : `pub-${baseSlug}`;
 
+      const category = body.category || 'it-ru';
       const watcherConfig: WatcherConfig = {
         id,
         slug,
         title: body.title,
         description: body.description || '',
-        category: body.category || 'general',
-        feedSlug: body.feedSlug || `spark-${body.category || 'general'}`,
+        category,
+        feedSlug: body.feedSlug || resolveDefaultFeedSlugForCategory(category),
         url: body.url,
         protocol: (body.protocol as WatcherProtocol) || 'rss',
         pollIntervalSeconds: parseInt(body.pollIntervalSeconds || '900', 10),

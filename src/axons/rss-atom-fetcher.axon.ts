@@ -1,3 +1,6 @@
+import http from 'node:http';
+import https from 'node:https';
+import zlib from 'node:zlib';
 import { XMLParser } from 'fast-xml-parser';
 import { HttpsProxyAgent } from 'https-proxy-agent';
 import { RawFeedItem, WatcherProtocol } from '../types/watcher.types.js';
@@ -15,18 +18,90 @@ export interface FetchResult {
   error?: string | null;
 }
 
-let defaultProxyAgent: HttpsProxyAgent<string> | null = null;
+const proxyAgentCache = new Map<string, HttpsProxyAgent<string>>();
+
 function getProxyAgent(proxyUrl?: string): HttpsProxyAgent<string> | undefined {
-  const target = proxyUrl || config.watcherProxyUrl;
+  const target = proxyUrl || config.watcherProxyUrl || config.httpsProxy || config.httpProxy;
   if (!target) return undefined;
-  if (!defaultProxyAgent) {
+  let agent = proxyAgentCache.get(target);
+  if (!agent) {
     try {
-      defaultProxyAgent = new HttpsProxyAgent(target);
+      agent = new HttpsProxyAgent(target);
+      proxyAgentCache.set(target, agent);
     } catch (e: any) {
       console.warn('[rss-atom-fetcher] Proxy init error:', e.message);
     }
   }
-  return defaultProxyAgent || undefined;
+  return agent;
+}
+
+interface HttpResponsePayload {
+  status: number;
+  statusText: string;
+  headers: Record<string, string | undefined>;
+  bodyText: string;
+}
+
+async function fetchViaNodeAgent(
+  targetUrl: string,
+  headers: Record<string, string>,
+  agent: HttpsProxyAgent<string>,
+  timeoutMs: number,
+  redirectsLeft = 5
+): Promise<HttpResponsePayload> {
+  return new Promise((resolve, reject) => {
+    const parsed = new URL(targetUrl);
+    const transport = parsed.protocol === 'http:' ? http : https;
+    const req = transport.request(
+      parsed,
+      {
+        method: 'GET',
+        headers,
+        agent,
+        timeout: timeoutMs,
+      },
+      (res) => {
+        const status = res.statusCode || 0;
+        const location = res.headers.location;
+        if (location && [301, 302, 303, 307, 308].includes(status) && redirectsLeft > 0) {
+          res.resume();
+          const nextUrl = new URL(location, targetUrl).toString();
+          fetchViaNodeAgent(nextUrl, headers, agent, timeoutMs, redirectsLeft - 1)
+            .then(resolve)
+            .catch(reject);
+          return;
+        }
+
+        const encoding = String(res.headers['content-encoding'] || '').toLowerCase();
+        let stream: NodeJS.ReadableStream = res;
+        if (encoding === 'gzip') stream = res.pipe(zlib.createGunzip());
+        else if (encoding === 'deflate') stream = res.pipe(zlib.createInflate());
+        else if (encoding === 'br') stream = res.pipe(zlib.createBrotliDecompress());
+
+        const chunks: Buffer[] = [];
+        stream.on('data', (chunk) => chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)));
+        stream.on('end', () => {
+          const flatHeaders: Record<string, string | undefined> = {};
+          for (const [k, v] of Object.entries(res.headers)) {
+            flatHeaders[k.toLowerCase()] = Array.isArray(v) ? v[0] : v;
+          }
+          resolve({
+            status,
+            statusText: res.statusMessage || '',
+            headers: flatHeaders,
+            bodyText: Buffer.concat(chunks).toString('utf-8'),
+          });
+        });
+        stream.on('error', reject);
+      }
+    );
+
+    req.on('timeout', () => {
+      req.destroy(new Error(`Proxy request timed out after ${timeoutMs}ms`));
+    });
+    req.on('error', reject);
+    req.end();
+  });
 }
 
 const xmlParser = new XMLParser({
@@ -76,29 +151,43 @@ async function executeFetchDirectly(params: {
     headers['If-Modified-Since'] = params.lastModified;
   }
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(
-    () => controller.abort(),
-    params.timeoutMs || 15000
-  );
-
-  const proxyAgent = getProxyAgent(params.proxyUrl);
+  const timeoutMs = params.timeoutMs || 15000;
+  const explicitProxy = params.proxyUrl || config.watcherProxyUrl;
+  const fallbackProxyAgent = getProxyAgent(params.proxyUrl);
 
   try {
-    const fetchOptions: any = {
-      method: 'GET',
-      headers,
-      signal: controller.signal,
-    };
-    if (proxyAgent) {
-      fetchOptions.agent = proxyAgent;
+    let payload: HttpResponsePayload;
+    if (explicitProxy && fallbackProxyAgent) {
+      payload = await fetchViaNodeAgent(params.url, headers, fallbackProxyAgent, timeoutMs);
+    } else {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(params.url, {
+          method: 'GET',
+          headers,
+          signal: controller.signal,
+        });
+        clearTimeout(timeoutId);
+        const bodyText = res.status === 304 ? '' : await res.text();
+        payload = {
+          status: res.status,
+          statusText: res.statusText,
+          headers: {
+            etag: res.headers.get('etag') || undefined,
+            'last-modified': res.headers.get('last-modified') || undefined,
+          },
+          bodyText,
+        };
+      } catch (directErr) {
+        clearTimeout(timeoutId);
+        if (!fallbackProxyAgent) throw directErr;
+        payload = await fetchViaNodeAgent(params.url, headers, fallbackProxyAgent, timeoutMs);
+      }
     }
 
-    const res = await fetch(params.url, fetchOptions);
-    clearTimeout(timeoutId);
-
     const latencyMs = Date.now() - startTime;
-    const statusCode = res.status;
+    const statusCode = payload.status;
 
     if (statusCode === 304) {
       return {
@@ -111,21 +200,21 @@ async function executeFetchDirectly(params: {
       };
     }
 
-    if (!res.ok) {
+    if (statusCode < 200 || statusCode >= 300) {
       return {
         statusCode,
         latencyMs,
         notModified: false,
         items: [],
-        error: `HTTP Error ${res.status}: ${res.statusText}`,
+        error: `HTTP Error ${statusCode}: ${payload.statusText}`,
       };
     }
 
-    const newEtag = res.headers.get('etag') || null;
-    const newLastModified = res.headers.get('last-modified') || null;
+    const newEtag = payload.headers['etag'] || null;
+    const newLastModified = payload.headers['last-modified'] || null;
 
     if (params.protocol === 'json_api') {
-      const json = await res.json();
+      const json = JSON.parse(payload.bodyText);
       const items = parseJsonApiItems(json, params.url);
       return {
         statusCode,
@@ -137,8 +226,7 @@ async function executeFetchDirectly(params: {
       };
     }
 
-    const rawXml = await res.text();
-    const items = parseXmlFeed(rawXml, params.url);
+    const items = parseXmlFeed(payload.bodyText, params.url);
 
     return {
       statusCode,
@@ -149,7 +237,6 @@ async function executeFetchDirectly(params: {
       items,
     };
   } catch (err: any) {
-    clearTimeout(timeoutId);
     const latencyMs = Date.now() - startTime;
     const causeMsg = err.cause ? ` (${err.cause.message || err.cause})` : '';
     console.error(`[rss-atom-fetcher] Fetch error for ${params.url}:`, err.message, err.cause);
@@ -223,15 +310,25 @@ function extractRssItem(it: any, sourceUrl: string): RawFeedItem | null {
 
   if (!title && !guid) return null;
 
-  const descRaw = getNodeText(it.description);
+  const descRaw = getNodeText(it.description) || getNodeText(it['rbc_news:anons']);
   const encodedRaw = getNodeText(it['content:encoded']);
+  const rbcFullTextRaw = getNodeText(it['rbc_news:full-text']).replace(/\r\n?/g, '\n');
   const descText = cleanHtmlContent(descRaw);
   const encodedText = cleanHtmlContent(encodedRaw);
+  const rbcFullText = cleanHtmlContent(rbcFullTextRaw);
 
-  const fullHtml =
-    encodedText.length >= descText.length ? encodedRaw || descRaw : descRaw;
-  const fullText = htmlToArticleMarkdown(fullHtml) || descText || encodedText;
-  const cleanSummary = (descText || encodedText).slice(0, 1000);
+  let fullHtml = descRaw;
+  let bestLen = descText.length;
+  if (encodedText.length >= bestLen && encodedRaw) {
+    fullHtml = encodedRaw;
+    bestLen = encodedText.length;
+  }
+  if (rbcFullText.length > bestLen && rbcFullTextRaw) {
+    fullHtml = rbcFullTextRaw;
+  }
+
+  const fullText = htmlToArticleMarkdown(fullHtml) || rbcFullText || encodedText || descText;
+  const cleanSummary = (descText || encodedText || rbcFullText).slice(0, 1000);
 
   const pubDateRaw =
     getNodeText(it.pubDate) ||
@@ -368,6 +465,53 @@ function getNodeText(node: any): string {
 
 const IMAGE_EXT_RE = /\.(?:jpe?g|png|webp|gif|avif|bmp|tiff?)(?:[?#]|$)/i;
 const TRACKING_IMAGE_RE = /(?:1x1|pixel|tracker|spacer|blank\.gif|feedburner\.com\/~r\/|doubleclick\.net)/i;
+const NON_POSTER_IMAGE_RE = /(?:\.svg(?:[?#]|$)|\/(?:favicon|sprite|logo)[^/]*\.(?:png|jpe?g|webp|gif|ico))/i;
+
+const SEMVER_ONLY_TITLE_RE =
+  /^v?\d+\.\d+\.\d+(?:[-+][0-9a-z.-]+)?(?:\s*\(\d{4}-\d{2}-\d{2}\))?$/i;
+const BOT_AUTHOR_RE =
+  /\b(?:openai-sdks|github-actions|dependabot|renovate|release-please|semantic-release)\[bot\]/i;
+const GITHUB_RELEASE_TAG_URL_RE =
+  /^https?:\/\/github\.com\/[^/]+\/[^/]+\/releases\/tag\//i;
+const COMMIT_DUMP_BODY_RE =
+  /(?:\(\s*#\d+\s*\)\s*\(\s*[0-9a-f]{7,40}\s*\)|\b(?:Features|Bug Fixes|Chores)\s+api:)/i;
+
+/**
+ * Detects automated repository SDK/bot changelog dumps (e.g. `v3.60.0` from `openai-sdks[bot]`
+ * with raw commit hashes `(#4335) (4713afd)`) that are not editorial news articles.
+ */
+export function isHardRepoChangelogItem(
+  item: Pick<RawFeedItem, 'title' | 'summary' | 'rawText' | 'author' | 'url'>
+): boolean {
+  const title = (item.title || '').trim();
+  const author = (item.author || '').trim();
+  const url = (item.url || '').trim();
+  const body = `${item.summary || ''}\n${item.rawText || ''}`;
+
+  const isSemverTitle = SEMVER_ONLY_TITLE_RE.test(title);
+  const isBotAuthor = BOT_AUTHOR_RE.test(author);
+  const isGithubReleaseUrl = GITHUB_RELEASE_TAG_URL_RE.test(url);
+  const hasCommitDump = COMMIT_DUMP_BODY_RE.test(body);
+
+  if (isBotAuthor && (isSemverTitle || isGithubReleaseUrl || hasCommitDump)) {
+    return true;
+  }
+  if (isSemverTitle && (isGithubReleaseUrl || hasCommitDump)) {
+    return true;
+  }
+  return false;
+}
+
+function hasTinyExplicitDimension(tag: string): boolean {
+  const matches = tag.matchAll(/\b(?:width|height)=["']?(\d+)(?:px)?["']?/gi);
+  for (const m of matches) {
+    const val = Number(m[1]);
+    if (Number.isFinite(val) && val > 0 && val < 80) {
+      return true;
+    }
+  }
+  return false;
+}
 
 export function resolveCandidateImageUrl(
   rawUrl?: string | null,
@@ -398,14 +542,14 @@ export function extractFirstImageFromHtml(
   let match: RegExpExecArray | null;
   while ((match = imgTagRe.exec(htmlContent)) !== null) {
     const tag = match[0];
-    // Skip explicit 1x1 tracking pixels
-    if (/\b(?:width|height)=["']?1(?:px)?["']?/i.test(tag)) continue;
+    // Skip explicit tiny icons / 1x1 tracking pixels
+    if (hasTinyExplicitDimension(tag)) continue;
 
     const attrMatch = tag.match(/\b(?:src|data-src|data-original)=["']([^"']+)["']/i);
     if (!attrMatch?.[1]) continue;
 
     const resolved = resolveCandidateImageUrl(attrMatch[1], baseUrl);
-    if (resolved) return resolved;
+    if (resolved && !NON_POSTER_IMAGE_RE.test(resolved)) return resolved;
   }
   return undefined;
 }
@@ -421,6 +565,7 @@ function extractFeedImageUrl(
     node['media:group']?.['media:content'],
     node['media:group']?.['media:thumbnail'],
     node.enclosure,
+    node['rbc_news:image'],
     node['itunes:image'],
     node.image,
   ];
@@ -431,12 +576,19 @@ function extractFeedImageUrl(
       const rawUrl =
         typeof entry === 'string'
           ? entry
-          : entry?.['@_url'] || entry?.['@_href'] || getNodeText(entry?.url) || getNodeText(entry);
-      const type = String(entry?.['@_type'] || '').toLowerCase();
+          : entry?.['@_url'] ||
+            entry?.['@_href'] ||
+            getNodeText(entry?.['rbc_news:url']) ||
+            getNodeText(entry?.url) ||
+            getNodeText(entry);
+      const type = String(
+        entry?.['@_type'] || getNodeText(entry?.['rbc_news:type']) || ''
+      ).toLowerCase();
       const medium = String(entry?.['@_medium'] || '').toLowerCase();
       const isThumbnail =
         entry === node['media:thumbnail'] ||
         entry === node['itunes:image'] ||
+        entry === node['rbc_news:image'] ||
         medium === 'image' ||
         type.startsWith('image/') ||
         (!type && (!rawUrl || IMAGE_EXT_RE.test(rawUrl) || entry === node['media:content']));

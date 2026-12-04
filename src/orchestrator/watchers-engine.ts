@@ -1,7 +1,13 @@
 import { Subject } from 'rxjs';
 import crypto from 'node:crypto';
 import { ALL_VERIFIED_SOURCES } from '../sources/sources-catalog.js';
-import { WatcherConfig, WatcherState, WatcherFolder } from '../types/watcher.types.js';
+import {
+  WatcherConfig,
+  WatcherState,
+  WatcherFolder,
+  WatcherLocale,
+  resolveDefaultFeedSlugForCategory,
+} from '../types/watcher.types.js';
 import { WatcherPingRecord, WatcherMetricsSnapshot } from '../types/ping.types.js';
 import { WatcherArticle, WatcherArticleQueryOptions, PaginatedArticles } from '../types/article.types.js';
 import { DatabaseService } from '../db/database.service.js';
@@ -49,7 +55,10 @@ export class WatchersEngine {
 
   constructor(private readonly config: AppConfig) {
     this.combinator = config.enableCoreCombinator
-      ? new CoreCombinatorClient({ baseUrl: config.coreCombinatorUrl })
+      ? new CoreCombinatorClient({
+          baseUrl: config.coreCombinatorUrl,
+          projectSlug: config.coreShardProjectSlug || 'lemon-watchers',
+        })
       : undefined;
     this.aiStudio = config.enableAiService
       ? new AiStudioAxon({
@@ -140,6 +149,31 @@ export class WatchersEngine {
     console.log('🍋 [WatchersEngine] Initializing autonomous PostgreSQL schema...');
     await this.db.initSchema();
 
+    if (this.combinator) {
+      const slug = this.config.coreShardProjectSlug || 'lemon-watchers';
+      const discoveryUrl = this.config.shardDiscoveryUrl || this.config.coreCombinatorUrl;
+      const resolution = await this.combinator
+        .resolveAndAttachShard({
+          projectSlug: slug,
+          projectariumUrl: discoveryUrl,
+          fallbackBaseUrl: this.config.coreCombinatorUrl,
+          forceRefresh: true,
+        })
+        .catch((err) => {
+          console.warn(
+            `⚠️ [WatchersEngine] Shard discovery failed (${discoveryUrl}), using fallback ${this.config.coreCombinatorUrl}: ${err?.message || err}`
+          );
+          return null;
+        });
+
+      if (resolution) {
+        const shardId = (resolution.shard as any)?.shardId ?? null;
+        console.log(
+          `🧩 [WatchersEngine] Core Combinator attached (${slug} -> ${resolution.mode}${shardId ? ` [${shardId}]` : ''} @ ${resolution.apiBaseUrl})`
+        );
+      }
+    }
+
     if (this.aiStudio) {
       await this.aiStudio
         .start({ ensureCombinatorTopology: Boolean(this.combinator), loadHistory: false })
@@ -173,6 +207,7 @@ export class WatchersEngine {
         db: this.db,
         gemini: this.gemini,
         busRelay: this.busRelay,
+        mediaCover: this.mediaCover,
         combinator: this.combinator,
         initialDelaySeconds: initialStaggerSec,
       });
@@ -268,6 +303,38 @@ export class WatchersEngine {
     return this.db.getMetrics();
   }
 
+  getCombinatorStatus(): {
+    enabled: boolean;
+    projectSlug: string;
+    discoveryUrl: string;
+    baseUrl: string | null;
+    shardMode: 'dedicated-shard' | 'shared-logical' | 'disabled';
+    shardId: string | null;
+  } {
+    const projectSlug = this.config.coreShardProjectSlug || 'lemon-watchers';
+    const discoveryUrl = this.config.shardDiscoveryUrl || this.config.coreCombinatorUrl;
+    if (!this.combinator) {
+      return {
+        enabled: false,
+        projectSlug,
+        discoveryUrl,
+        baseUrl: null,
+        shardMode: 'disabled',
+        shardId: null,
+      };
+    }
+
+    const res = this.combinator.shardResolution;
+    return {
+      enabled: true,
+      projectSlug,
+      discoveryUrl,
+      baseUrl: this.combinator.baseUrl,
+      shardMode: res?.mode ?? 'shared-logical',
+      shardId: ((res?.shard as any)?.shardId as string | undefined) ?? null,
+    };
+  }
+
   async getRecentItems(options: WatcherArticleQueryOptions): Promise<PaginatedArticles> {
     return this.db.getRecentItems(options);
   }
@@ -293,6 +360,7 @@ export class WatchersEngine {
       db: this.db,
       gemini: this.gemini,
       busRelay: this.busRelay,
+      mediaCover: this.mediaCover,
       combinator: this.combinator,
       initialDelaySeconds: 1,
     });
@@ -338,6 +406,7 @@ export class WatchersEngine {
 
     const neuron = this.neurons.get(idOrSlug);
     if (neuron) {
+      const urlChanged = Boolean(updates.url && updates.url !== neuron.config.url);
       if (updates.title) neuron.config.title = updates.title;
       if (updates.description !== undefined) neuron.config.description = updates.description;
       if (updates.category) neuron.config.category = updates.category;
@@ -345,6 +414,15 @@ export class WatchersEngine {
       if (updates.protocol) neuron.config.protocol = updates.protocol;
       if (updates.pollIntervalSeconds) neuron.config.pollIntervalSeconds = updates.pollIntervalSeconds;
       if (updates.defaultTags) neuron.config.defaultTags = updates.defaultTags;
+      if (urlChanged) {
+        neuron.state$.next({
+          ...neuron.state,
+          url: updates.url,
+          protocol: updates.protocol || neuron.config.protocol,
+          etag: null,
+          lastModified: null,
+        });
+      }
       if (typeof updates.enabled === 'boolean') {
         neuron.config.enabled = updates.enabled;
         if (updates.enabled) {
@@ -367,6 +445,7 @@ export class WatchersEngine {
     icon?: string;
     color?: string;
     description?: string;
+    locale?: WatcherLocale;
   }): Promise<WatcherFolder> {
     return this.db.createFolder(data);
   }
@@ -567,7 +646,9 @@ export class WatchersEngine {
           watcherSlug: updatedArticle.watcherSlug || neuron?.config.slug || updatedArticle.watcherId,
           watcherTitle: updatedArticle.watcherTitle || neuron?.config.title || 'Watcher',
           category: updatedArticle.category || neuron?.config.category || 'general',
-          feedSlug: neuron?.config.feedSlug || `spark-${updatedArticle.category || 'general'}`,
+          feedSlug:
+            neuron?.config.feedSlug ||
+            resolveDefaultFeedSlugForCategory(updatedArticle.category),
           guid: updatedArticle.guid,
           url: updatedArticle.url,
           title: updatedArticle.title,
@@ -644,6 +725,30 @@ export class WatchersEngine {
       console.log(`🧹 [WatchersEngine] Pruned ${pruned} expired raw news items (TTL: ${hours}h)`);
     }
     return { pruned, ttlHours: hours };
+  }
+
+  async backfillMissingRawNewsImages(options: {
+    watcherId?: string;
+    limit?: number;
+  } = {}): Promise<{ checked: number; updated: number }> {
+    const missing = await this.db.getRawNewsMissingImages(options);
+    let updated = 0;
+
+    const concurrency = 4;
+    for (let i = 0; i < missing.length; i += concurrency) {
+      const batch = missing.slice(i, i + concurrency);
+      await Promise.all(
+        batch.map(async (item) => {
+          const img = await this.mediaCover.fetchOriginalImageUrlFromPage(item.url, 5000);
+          if (img) {
+            await this.db.updateRawNewsImageUrl(item.id, img);
+            updated++;
+          }
+        })
+      );
+    }
+
+    return { checked: missing.length, updated };
   }
 
   async getRawNews(options: {

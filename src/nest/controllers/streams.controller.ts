@@ -111,7 +111,7 @@ export class StreamsController {
   @ApiOperation({ summary: 'Get lightweight paginated stream news for pre-moderation' })
   @ApiQuery({ name: 'categories', required: false })
   @ApiQuery({ name: 'watchers', required: false })
-  @ApiQuery({ name: 'status', required: false, description: 'NEW | DISMISSED | PROMOTED | FAILED | ALL (default NEW)' })
+  @ApiQuery({ name: 'status', required: false, description: 'NEW | VISIBLE | DISMISSED | PROMOTED | FAILED | ALL (default NEW)' })
   @ApiQuery({ name: 'search', required: false })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'offset', required: false, type: Number })
@@ -123,7 +123,7 @@ export class StreamsController {
     @Query('limit') limit?: string,
     @Query('offset') offset?: string
   ) {
-    const normalizedStatus = (status || 'NEW').toUpperCase() as StreamNewsStatus | 'ALL';
+    const normalizedStatus = (status || 'NEW').toUpperCase() as StreamNewsStatus | 'VISIBLE' | 'ALL';
     return this.engine.getStreamItems({
       categories: parseCsvList(categoriesParam),
       watchers: parseCsvList(watchersParam),

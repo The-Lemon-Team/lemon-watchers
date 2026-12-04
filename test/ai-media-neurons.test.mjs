@@ -259,4 +259,35 @@ describe('GeminiSparkAxon & MediaCoverAxon with AI/Media Neurons', () => {
     expect(fetchAssetStream).toHaveBeenCalledWith('asset-55', 'full');
     expect(loaded?.contentType).toBe('image/webp');
   });
+
+  it('extracts RBC posters from meta name="og:image", Schema.org ImageObject, vk:image, and JSON-LD', () => {
+    const mediaCover = new MediaCoverAxon({ enabled: true });
+
+    const rbcFreeNewsHtml = `<html><head>
+      <meta name="vk:image" content="https://s0.rbk.ru/vk-card.jpg"/>
+      <meta name="og:image" content="https://s0.rbk.ru/og-card.jpg"/>
+      <meta itemProp="url" content="https://s0.rbk.ru/images/logo-600x60.png"/>
+    </head><body>
+      <img src="https://s0.rbk.ru/icon.svg" width="50" alt=""/>
+    </body></html>`;
+    expect(mediaCover.extractOriginalImageFromHtml(rbcFreeNewsHtml, 'https://www.rbc.ru/rbcfreenews/123')).toBe(
+      'https://s0.rbk.ru/og-card.jpg'
+    );
+
+    const schemaOrgHtml = `<html><body>
+      <div itemProp="image" itemscope="" itemType="https://schema.org/ImageObject" itemID="https://www.rbc.ru/sport/1#primaryimage">
+        <link itemProp="url" href="https://s0.rbk.ru/primary-photo.png"/>
+      </div>
+    </body></html>`;
+    expect(mediaCover.extractOriginalImageFromHtml(schemaOrgHtml, 'https://www.rbc.ru/sport/1')).toBe(
+      'https://s0.rbk.ru/primary-photo.png'
+    );
+
+    const jsonLdHtml = `<html><head>
+      <script type="application/ld+json">{"@type":"NewsArticle","image":{"@type":"ImageObject","url":"https://cdn.example.org/ld-poster.jpg"}}</script>
+    </head></html>`;
+    expect(mediaCover.extractOriginalImageFromHtml(jsonLdHtml, 'https://example.org/a')).toBe(
+      'https://cdn.example.org/ld-poster.jpg'
+    );
+  });
 });

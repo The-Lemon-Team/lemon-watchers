@@ -75,6 +75,19 @@ export class RawNewsController {
     return { message: `Enqueued ${count} pending items for AI conversion` };
   }
 
+  @Post('backfill-images')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Backfill missing poster imageUrl for pending raw news from article pages' })
+  async backfillImages(@Body() body: any) {
+    const watcherId = typeof body?.watcherId === 'string' ? body.watcherId : undefined;
+    const limit = typeof body?.limit === 'number' && body.limit > 0 ? body.limit : undefined;
+    const res = await this.engine.backfillMissingRawNewsImages({ watcherId, limit });
+    return {
+      message: `Checked ${res.checked} items, updated ${res.updated} posters`,
+      ...res,
+    };
+  }
+
   @Post(':id/convert')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Convert single raw news item into an article' })

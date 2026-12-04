@@ -1,6 +1,13 @@
 ﻿import pg from 'pg';
 import crypto from 'node:crypto';
-import { WatcherConfig, WatcherState, WatcherFolder } from '../types/watcher.types.js';
+import {
+  WatcherConfig,
+  WatcherState,
+  WatcherFolder,
+  WatcherLocale,
+  resolveFolderLocaleFromMeta,
+  resolveDefaultFeedSlugForCategory,
+} from '../types/watcher.types.js';
 import { WatcherPingRecord, WatcherMetricsSnapshot } from '../types/ping.types.js';
 import { WatcherArticle, WatcherArticleQueryOptions, PaginatedArticles } from '../types/article.types.js';
 import { RawNewsItem, RawNewsStatus, PaginatedRawNews } from '../types/raw-news.types.js';
@@ -22,6 +29,8 @@ CREATE TABLE IF NOT EXISTS lemon_watcher_folders (
   description TEXT DEFAULT '',
   icon VARCHAR(32) NOT NULL DEFAULT '📁',
   color VARCHAR(32) NOT NULL DEFAULT '#eab308',
+  locale VARCHAR(8) NOT NULL DEFAULT 'en',
+  sort_order INT NOT NULL DEFAULT 100,
   is_system BOOLEAN NOT NULL DEFAULT false,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -50,6 +59,7 @@ CREATE TABLE IF NOT EXISTS lemon_watchers (
   consecutive_failures INT NOT NULL DEFAULT 0,
   total_items_ingested INT NOT NULL DEFAULT 0,
   last_latency_ms INT NOT NULL DEFAULT 0,
+  is_primary BOOLEAN NOT NULL DEFAULT false,
   enabled BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -135,50 +145,199 @@ CREATE TABLE IF NOT EXISTS lemon_seen_guids (
 CREATE INDEX IF NOT EXISTS idx_lemon_seen_guids_seen_at ON lemon_seen_guids(seen_at);
 `;
 
-const DEFAULT_FOLDERS: Omit<WatcherFolder, 'createdAt'>[] = [
+interface DefaultWatcherFolderSeed extends Omit<WatcherFolder, 'createdAt'> {
+  sortOrder: number;
+}
+
+const LEGACY_MIXED_FOLDER_SLUGS = [
+  'ai',
+  'cybersec',
+  'habr',
+  'politics',
+  'frontier',
+  'crypto',
+  'economy',
+  'science',
+];
+
+const DEFAULT_FOLDERS: DefaultWatcherFolderSeed[] = [
+  // Russian Streams (locale: 'ru')
   {
-    id: 'f-ai',
-    slug: 'ai',
+    id: 'f-ai-ru',
+    slug: 'ai-ru',
     title: 'AI & Нейросети',
-    description: 'Официальные блоги и исследования AI (OpenAI, DeepMind, Anthropic, HuggingFace)',
+    description: 'Русскоязычные новости, обзоры и исследования в области ИИ и нейросетей',
     icon: '🤖',
     color: '#6366f1',
+    locale: 'ru',
+    sortOrder: 1,
     isSystem: true,
   },
   {
-    id: 'f-cybersec',
-    slug: 'cybersec',
+    id: 'f-cybersec-ru',
+    slug: 'cybersec-ru',
     title: 'Кибербезопасность',
-    description: 'Уязвимости, эксплойты, CISA KEV и сводки The Hacker News',
+    description: 'Российские ресурсы об ИБ, уязвимостях, эксплойтах и защите систем',
     icon: '🛡️',
     color: '#ef4444',
+    locale: 'ru',
+    sortOrder: 2,
     isSystem: true,
   },
   {
-    id: 'f-habr',
-    slug: 'habr',
-    title: 'Хабр & IT',
-    description: 'Лучшие статьи, новости индустрии и публикации разработчиков',
+    id: 'f-it-ru',
+    slug: 'it-ru',
+    title: 'IT & Хабр',
+    description: 'Хабр, разработка, DevOps, Linux и новости русскоязычной IT-индустрии',
     icon: '💻',
     color: '#0ea5e9',
+    locale: 'ru',
+    sortOrder: 3,
     isSystem: true,
   },
   {
-    id: 'f-politics',
-    slug: 'politics',
+    id: 'f-politics-ru',
+    slug: 'politics-ru',
     title: 'Политика & Мир',
-    description: 'Мировые новости, геополитика и ключевые события',
+    description: 'Русскоязычные мировые новости, геополитика и ключевые события',
     icon: '🌍',
     color: '#10b981',
+    locale: 'ru',
+    sortOrder: 4,
     isSystem: true,
   },
   {
-    id: 'f-frontier',
-    slug: 'frontier',
+    id: 'f-frontier-ru',
+    slug: 'frontier-ru',
     title: 'Фронтир & Tech',
-    description: 'Передовые технологии, гаджеты, наука и железо',
+    description: 'Русскоязычные новости передовых технологий, гаджетов и железа',
     icon: '🚀',
     color: '#a855f7',
+    locale: 'ru',
+    sortOrder: 5,
+    isSystem: true,
+  },
+  {
+    id: 'f-crypto-ru',
+    slug: 'crypto-ru',
+    title: 'Крипто & Web3',
+    description: 'Русскоязычные новости криптовалют, блокчейна, майнинга и регулирования',
+    icon: '💎',
+    color: '#f59e0b',
+    locale: 'ru',
+    sortOrder: 6,
+    isSystem: true,
+  },
+  {
+    id: 'f-economy-ru',
+    slug: 'economy-ru',
+    title: 'Экономика & Рынки',
+    description: 'Российская и мировая макроэкономика, ЦБ РФ, рынки и деловая повестка',
+    icon: '📈',
+    color: '#10b981',
+    locale: 'ru',
+    sortOrder: 7,
+    isSystem: true,
+  },
+  {
+    id: 'f-science-ru',
+    slug: 'science-ru',
+    title: 'Наука & Космос',
+    description: 'Русскоязычный научпоп, фундаментальные исследования, физика и космос',
+    icon: '🔬',
+    color: '#06b6d4',
+    locale: 'ru',
+    sortOrder: 8,
+    isSystem: true,
+  },
+
+  // English Streams (locale: 'en')
+  {
+    id: 'f-ai-en',
+    slug: 'ai-en',
+    title: 'Artificial Intelligence',
+    description: 'Official AI research labs, model releases, papers, and open-source LLM updates',
+    icon: '🤖',
+    color: '#6366f1',
+    locale: 'en',
+    sortOrder: 9,
+    isSystem: true,
+  },
+  {
+    id: 'f-cybersec-en',
+    slug: 'cybersec-en',
+    title: 'Cybersecurity',
+    description: 'Vulnerabilities, exploits, CISA KEV advisories, and global infosec investigations',
+    icon: '🛡️',
+    color: '#ef4444',
+    locale: 'en',
+    sortOrder: 10,
+    isSystem: true,
+  },
+  {
+    id: 'f-it-en',
+    slug: 'it-en',
+    title: 'IT',
+    description: 'Global software engineering, developer ecosystems, cloud, and IT industry news',
+    icon: '💻',
+    color: '#0ea5e9',
+    locale: 'en',
+    sortOrder: 11,
+    isSystem: true,
+  },
+  {
+    id: 'f-politics-en',
+    slug: 'politics-en',
+    title: 'Politics & World',
+    description: 'International affairs, geopolitics, diplomacy, and global news',
+    icon: '🌍',
+    color: '#10b981',
+    locale: 'en',
+    sortOrder: 12,
+    isSystem: true,
+  },
+  {
+    id: 'f-frontier-en',
+    slug: 'frontier-en',
+    title: 'Frontier & Tech',
+    description: 'Cutting-edge technology, hardware, gadgets, space, and digital culture',
+    icon: '🚀',
+    color: '#a855f7',
+    locale: 'en',
+    sortOrder: 13,
+    isSystem: true,
+  },
+  {
+    id: 'f-crypto-en',
+    slug: 'crypto-en',
+    title: 'Crypto & Web3',
+    description: 'Bitcoin, Ethereum, DeFi protocols, ETFs, on-chain security, and regulation',
+    icon: '💎',
+    color: '#f59e0b',
+    locale: 'en',
+    sortOrder: 14,
+    isSystem: true,
+  },
+  {
+    id: 'f-economy-en',
+    slug: 'economy-en',
+    title: 'Economy & Markets',
+    description: 'Global macroeconomics, central banks (Fed, ECB), capital markets, and finance',
+    icon: '📈',
+    color: '#10b981',
+    locale: 'en',
+    sortOrder: 15,
+    isSystem: true,
+  },
+  {
+    id: 'f-science-en',
+    slug: 'science-en',
+    title: 'Science & Space',
+    description: 'Peer-reviewed science, physics, astrophysics, NASA missions, and biotech',
+    icon: '🔬',
+    color: '#06b6d4',
+    locale: 'en',
+    sortOrder: 16,
     isSystem: true,
   },
 ];
@@ -199,7 +358,10 @@ export class DatabaseService {
 
     // Non-destructive column additions for existing installations
     await this.pool.query(`
+      ALTER TABLE lemon_watcher_folders ADD COLUMN IF NOT EXISTS locale VARCHAR(8) NOT NULL DEFAULT 'en';
+      ALTER TABLE lemon_watcher_folders ADD COLUMN IF NOT EXISTS sort_order INT NOT NULL DEFAULT 100;
       ALTER TABLE lemon_watchers ADD COLUMN IF NOT EXISTS consecutive_failures INT NOT NULL DEFAULT 0;
+      ALTER TABLE lemon_watchers ADD COLUMN IF NOT EXISTS is_primary BOOLEAN NOT NULL DEFAULT false;
       ALTER TABLE lemon_watcher_items ADD COLUMN IF NOT EXISTS title TEXT NOT NULL DEFAULT '';
       ALTER TABLE lemon_watcher_items ADD COLUMN IF NOT EXISTS summary TEXT DEFAULT '';
       ALTER TABLE lemon_watcher_items ADD COLUMN IF NOT EXISTS content TEXT DEFAULT '';
@@ -214,33 +376,74 @@ export class DatabaseService {
       ALTER TABLE lemon_raw_news ADD COLUMN IF NOT EXISTS image_url TEXT;
     `);
 
-    // Seed default folders
+    // Seed / sync separated RU & EN system streams
     for (const f of DEFAULT_FOLDERS) {
       await this.pool.query(
-        `INSERT INTO lemon_watcher_folders (id, slug, title, description, icon, color, is_system)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
-         ON CONFLICT (slug) DO NOTHING`,
-        [f.id, f.slug, f.title, f.description, f.icon, f.color, f.isSystem]
+        `INSERT INTO lemon_watcher_folders (id, slug, title, description, icon, color, locale, sort_order, is_system)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         ON CONFLICT (slug) DO UPDATE SET
+           title = EXCLUDED.title,
+           description = EXCLUDED.description,
+           icon = EXCLUDED.icon,
+           color = EXCLUDED.color,
+           locale = EXCLUDED.locale,
+           sort_order = EXCLUDED.sort_order,
+           is_system = EXCLUDED.is_system`,
+        [f.id, f.slug, f.title, f.description, f.icon, f.color, f.locale, f.sortOrder, f.isSystem]
       );
     }
+
+    // Migrate watchers on legacy mixed-language categories to separated -ru / -en streams
+    await this.pool.query(`
+      UPDATE lemon_watchers
+      SET category = 'it-ru', updated_at = NOW()
+      WHERE category = 'habr';
+
+      UPDATE lemon_watchers
+      SET category = category || '-' || (
+        CASE
+          WHEN slug ~* '-ru$'
+            OR url ~* '\\.(ru|su|by|kz)(/|$|\\?)|habr\\.com/ru/|proglib\\.io|meduza\\.io|forklog\\.com|bits\\.media'
+            OR (title ~* '[а-яё]' AND url !~* 'tass\\.com')
+          THEN 'ru'
+          ELSE 'en'
+        END
+      ),
+      updated_at = NOW()
+      WHERE category IN ('ai', 'cybersec', 'politics', 'frontier', 'crypto', 'economy', 'science');
+    `);
+
+    // Remove retired mixed-language system folders once watchers have been migrated
+    await this.pool.query(
+      `DELETE FROM lemon_watcher_folders WHERE slug = ANY($1::text[])`,
+      [LEGACY_MIXED_FOLDER_SLUGS]
+    );
+
+    // Replace Unicode 13.0 coin emoji ('🪙') that renders as missing-glyph box on Windows 10 / older fonts
+    await this.pool.query(
+      `UPDATE lemon_watcher_folders SET icon = '💎' WHERE slug IN ('crypto-ru', 'crypto-en') AND icon = '🪙'`
+    );
   }
 
   async upsertWatcher(config: WatcherConfig): Promise<WatcherState> {
     const res = await this.pool.query(
       `INSERT INTO lemon_watchers (
         id, slug, title, description, category, feed_slug, url, protocol,
-        poll_interval_seconds, cron_expression, default_tags, enabled
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+        poll_interval_seconds, cron_expression, default_tags, is_primary, enabled
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
       ON CONFLICT (id) DO UPDATE SET
         title = EXCLUDED.title,
         description = EXCLUDED.description,
         category = EXCLUDED.category,
         feed_slug = EXCLUDED.feed_slug,
+        etag = CASE WHEN lemon_watchers.url IS DISTINCT FROM EXCLUDED.url THEN NULL ELSE lemon_watchers.etag END,
+        last_modified = CASE WHEN lemon_watchers.url IS DISTINCT FROM EXCLUDED.url THEN NULL ELSE lemon_watchers.last_modified END,
         url = EXCLUDED.url,
         protocol = EXCLUDED.protocol,
         poll_interval_seconds = EXCLUDED.poll_interval_seconds,
         cron_expression = EXCLUDED.cron_expression,
         default_tags = EXCLUDED.default_tags,
+        is_primary = EXCLUDED.is_primary,
         enabled = lemon_watchers.enabled,
         updated_at = NOW()
       RETURNING *`,
@@ -256,6 +459,7 @@ export class DatabaseService {
         config.pollIntervalSeconds,
         config.cronExpression || null,
         JSON.stringify(config.defaultTags || []),
+        Boolean(config.isPrimary),
         config.enabled,
       ]
     );
@@ -432,6 +636,47 @@ export class DatabaseService {
        WHERE id = $1`,
       [id, status, noteId ?? null, error ?? null]
     );
+  }
+
+  async updateRawNewsImageUrl(id: string, imageUrl: string): Promise<void> {
+    await this.pool.query(
+      `UPDATE lemon_raw_news
+       SET image_url = $2
+       WHERE id = $1 AND (image_url IS NULL OR image_url = '')`,
+      [id, imageUrl]
+    );
+  }
+
+  async getRawNewsMissingImages(options: {
+    watcherId?: string;
+    limit?: number;
+  } = {}): Promise<RawNewsItem[]> {
+    const limit = Math.min(Math.max(options.limit || 50, 1), 200);
+    const conditions = [
+      `r.status = 'PENDING'`,
+      `(r.image_url IS NULL OR r.image_url = '')`,
+      `r.url ~* '^https?://'`,
+    ];
+    const values: any[] = [];
+    let pIdx = 1;
+
+    if (options.watcherId) {
+      conditions.push(`(r.watcher_id = $${pIdx} OR w.slug = $${pIdx})`);
+      values.push(options.watcherId);
+      pIdx++;
+    }
+
+    values.push(limit);
+    const res = await this.pool.query(
+      `SELECT r.*, w.slug as watcher_slug, w.title as watcher_title, w.category as watcher_category
+       FROM lemon_raw_news r
+       LEFT JOIN lemon_watchers w ON w.id = r.watcher_id
+       WHERE ${conditions.join(' AND ')}
+       ORDER BY r.pub_date DESC, r.created_at DESC
+       LIMIT $${pIdx}`,
+      values
+    );
+    return res.rows.map((row) => this.mapRawNewsRowToItem(row));
   }
 
   async getRawNews(options: {
@@ -621,7 +866,9 @@ export class DatabaseService {
     let itemPIdx = pIdx;
 
     const statusFilter = options.status || 'NEW';
-    if (statusFilter !== 'ALL') {
+    if (statusFilter === 'VISIBLE') {
+      itemConditions.push(`r.status IN ('PENDING', 'CONVERTED')`);
+    } else if (statusFilter !== 'ALL') {
       const mappedStatus = mapStreamStatusToRawStatus(statusFilter);
       if (mappedStatus) {
         itemConditions.push(`r.status = $${itemPIdx}`);
@@ -678,7 +925,7 @@ export class DatabaseService {
         watcherSlug,
         watcherTitle,
         category,
-        feedSlug: row.watcher_feed_slug || `spark-${category}`,
+        feedSlug: row.watcher_feed_slug || resolveDefaultFeedSlugForCategory(category),
         guid: row.guid,
         url: row.url,
         title: row.title || '',
@@ -937,7 +1184,7 @@ export class DatabaseService {
       FROM lemon_watcher_folders f
       LEFT JOIN lemon_watchers w ON w.category = f.slug
       GROUP BY f.id
-      ORDER BY f.is_system DESC, f.created_at ASC
+      ORDER BY f.is_system DESC, f.sort_order ASC, f.created_at ASC
     `);
 
     return res.rows.map((r) => ({
@@ -947,6 +1194,7 @@ export class DatabaseService {
       description: r.description || '',
       icon: r.icon || '📁',
       color: r.color || '#eab308',
+      locale: resolveFolderLocaleFromMeta(r.slug, r.title, r.locale),
       isSystem: r.is_system,
       watchersCount: parseInt(r.watchers_count || '0', 10),
       createdAt: r.created_at.toISOString(),
@@ -959,6 +1207,7 @@ export class DatabaseService {
     icon?: string;
     color?: string;
     description?: string;
+    locale?: WatcherLocale;
   }): Promise<WatcherFolder> {
     const id = `f-${crypto.randomUUID().slice(0, 8)}`;
     const baseSlug = (data.slug || data.title)
@@ -966,17 +1215,19 @@ export class DatabaseService {
       .replace(/[^a-z0-9а-яё]+/gi, '-')
       .replace(/^-|-$/g, '') || `folder-${Date.now()}`;
     const slug = baseSlug.slice(0, 64);
+    const locale = resolveFolderLocaleFromMeta(slug, data.title, data.locale);
 
     const res = await this.pool.query(
-      `INSERT INTO lemon_watcher_folders (id, slug, title, description, icon, color, is_system)
-       VALUES ($1, $2, $3, $4, $5, $6, false)
+      `INSERT INTO lemon_watcher_folders (id, slug, title, description, icon, color, locale, is_system)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, false)
        ON CONFLICT (slug) DO UPDATE SET
          title = EXCLUDED.title,
          description = EXCLUDED.description,
          icon = EXCLUDED.icon,
-         color = EXCLUDED.color
+         color = EXCLUDED.color,
+         locale = EXCLUDED.locale
        RETURNING *`,
-      [id, slug, data.title, data.description || '', data.icon || '📁', data.color || '#eab308']
+      [id, slug, data.title, data.description || '', data.icon || '📁', data.color || '#eab308', locale]
     );
 
     const r = res.rows[0];
@@ -987,6 +1238,7 @@ export class DatabaseService {
       description: r.description,
       icon: r.icon,
       color: r.color,
+      locale: resolveFolderLocaleFromMeta(r.slug, r.title, r.locale),
       isSystem: r.is_system,
       watchersCount: 0,
       createdAt: r.created_at.toISOString(),
@@ -1017,6 +1269,7 @@ export class DatabaseService {
       title: string;
       description: string;
       category: string;
+      feedSlug: string;
       url: string;
       protocol: string;
       pollIntervalSeconds: number;
@@ -1029,12 +1282,15 @@ export class DatabaseService {
         title = COALESCE($2, title),
         description = COALESCE($3, description),
         category = COALESCE($4, category),
-        url = COALESCE($5, url),
+        feed_slug = COALESCE($10, feed_slug),
+        etag = CASE WHEN $5::text IS NOT NULL AND url IS DISTINCT FROM $5::text THEN NULL ELSE etag END,
+        last_modified = CASE WHEN $5::text IS NOT NULL AND url IS DISTINCT FROM $5::text THEN NULL ELSE last_modified END,
+        url = COALESCE($5::text, url),
         protocol = COALESCE($6, protocol),
         poll_interval_seconds = COALESCE($7, poll_interval_seconds),
         default_tags = CASE WHEN $8::jsonb IS NOT NULL THEN $8::jsonb ELSE default_tags END,
-        enabled = COALESCE($9, enabled),
-        status = CASE WHEN $9 = false THEN 'PAUSED' ELSE status END,
+        enabled = COALESCE($9::boolean, enabled),
+        status = CASE WHEN $9::boolean = false THEN 'PAUSED' ELSE status END,
         updated_at = NOW()
        WHERE id = $1 OR slug = $1
        RETURNING *`,
@@ -1048,6 +1304,7 @@ export class DatabaseService {
         updates.pollIntervalSeconds ?? null,
         updates.defaultTags ? JSON.stringify(updates.defaultTags) : null,
         typeof updates.enabled === 'boolean' ? updates.enabled : null,
+        updates.feedSlug ?? null,
       ]
     );
 
@@ -1156,6 +1413,7 @@ export class DatabaseService {
       id: row.id,
       slug: row.slug,
       title: row.title,
+      description: row.description || undefined,
       category: row.category,
       feedSlug: row.feed_slug,
       status: row.status,
@@ -1171,6 +1429,7 @@ export class DatabaseService {
       url: row.url,
       protocol: row.protocol,
       pollIntervalSeconds: row.poll_interval_seconds,
+      isPrimary: Boolean(row.is_primary),
       enabled: row.enabled,
     };
   }

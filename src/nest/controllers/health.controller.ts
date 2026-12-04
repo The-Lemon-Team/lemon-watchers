@@ -18,6 +18,9 @@ export class HealthController {
       service: 'lemon-watchers',
       uptimeSeconds: Math.floor(process.uptime()),
       timestamp: new Date().toISOString(),
+      ...(typeof this.engine?.getCombinatorStatus === 'function'
+        ? { combinator: this.engine.getCombinatorStatus() }
+        : {}),
     };
   }
 

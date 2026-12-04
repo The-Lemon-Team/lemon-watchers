@@ -1,5 +1,6 @@
 import { RawNewsItem, RawNewsStatus } from './raw-news.types.js';
 import { WatcherPingRecord } from './ping.types.js';
+import { resolveDefaultFeedSlugForCategory } from './watcher.types.js';
 
 export type StreamNewsStatus = 'NEW' | 'CONVERTING' | 'PROMOTED' | 'DISMISSED' | 'FAILED';
 
@@ -43,7 +44,7 @@ export interface StreamQueryOptions {
   offset?: number;
   categories?: string[];
   watchers?: string[];
-  status?: StreamNewsStatus | 'ALL';
+  status?: StreamNewsStatus | 'VISIBLE' | 'ALL';
   search?: string;
 }
 
@@ -128,7 +129,7 @@ export function toStreamNewsItem(
   const watcherSlug = meta?.watcherSlug || raw.watcherSlug || raw.watcherId;
   const watcherTitle = meta?.watcherTitle || raw.watcherTitle || watcherSlug;
   const category = meta?.category || raw.category || 'general';
-  const feedSlug = meta?.feedSlug || `spark-${category}`;
+  const feedSlug = meta?.feedSlug || resolveDefaultFeedSlugForCategory(category);
   const teaserSource = raw.description || raw.contentRaw || '';
 
   return {

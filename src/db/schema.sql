@@ -8,6 +8,8 @@ CREATE TABLE IF NOT EXISTS lemon_watcher_folders (
   description TEXT DEFAULT '',
   icon VARCHAR(32) NOT NULL DEFAULT '📁',
   color VARCHAR(32) NOT NULL DEFAULT '#eab308',
+  locale VARCHAR(8) NOT NULL DEFAULT 'en',
+  sort_order INT NOT NULL DEFAULT 100,
   is_system BOOLEAN NOT NULL DEFAULT false,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

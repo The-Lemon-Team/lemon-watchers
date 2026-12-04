@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: lemon-watchers-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-lemon}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lemon_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-lemon_watchers}
+    ports:
+      - "${POSTGRES_PORT:-5437}:5432"
+    volumes:
+      - lemon_watchers_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-lemon} -d ${POSTGRES_DB:-lemon_watchers}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  lemon_watchers_pgdata:

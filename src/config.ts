@@ -14,6 +14,8 @@ export interface AppConfig {
   enableAiEnrichment: boolean;
   watcherProxyUrl?: string;
   coreCombinatorUrl: string;
+  coreShardProjectSlug: string;
+  shardDiscoveryUrl: string;
   enableCoreCombinator: boolean;
   aiServiceUrl: string;
   aiServiceApiKey: string;
@@ -33,7 +35,7 @@ export const config: AppConfig = {
   port: parseInt(process.env.PORT || '3040', 10),
   databaseUrl:
     process.env.DATABASE_URL ||
-    'postgresql://lemon:lemon_secret@127.0.0.1:5434/lemon_calendarium?schema=public',
+    'postgresql://lemon:lemon_secret@127.0.0.1:5437/lemon_watchers?schema=public',
   lemonBusUrl: process.env.LEMON_BUS_URL || 'http://127.0.0.1:3030',
   geminiApiKey: (process.env.GEMINI_API_KEY || '').replace(/^["']|["']$/g, ''),
   geminiModel: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
@@ -50,6 +52,13 @@ export const config: AppConfig = {
       ? process.env.WATCHER_PROXY_URL
       : undefined,
   coreCombinatorUrl: process.env.CORE_COMBINATOR_URL || 'http://127.0.0.1:3000/api',
+  coreShardProjectSlug: (process.env.LEMON_SHARD_PROJECT_SLUG || 'lemon-watchers')
+    .trim()
+    .toLowerCase(),
+  shardDiscoveryUrl:
+    process.env.LEMON_PROJECTARIUM_URL ||
+    process.env.CORE_COMBINATOR_URL ||
+    'http://127.0.0.1:3000/api',
   enableCoreCombinator: process.env.ENABLE_CORE_COMBINATOR !== 'false',
   aiServiceUrl: process.env.LEMON_AI_SERVICE_URL || 'http://127.0.0.1:3006',
   aiServiceApiKey: process.env.LEMON_AI_API_KEY || 'lai_dev_watchers_key',

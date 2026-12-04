@@ -1,5 +1,10 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { WatcherNeuron } from '../dist/neurons/watcher.neuron.js';
+
+const originalFetch = global.fetch;
+afterEach(() => {
+  global.fetch = originalFetch;
+});
 
 describe('WatcherNeuron Mutex & Activation Guard', () => {
   it('returns status 409 disabled when poll() is called on paused watcher', async () => {
@@ -187,5 +192,217 @@ describe('WatcherNeuron Mutex & Activation Guard', () => {
     expect(mockCombinator.acquireLease).toHaveBeenCalledWith('mutex-flow-ai', expect.any(Object));
 
     neuron.stop();
+  });
+
+  it('enriches missing RSS item imageUrl from article page og:image during poll()', async () => {
+    const rssXml = `<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0">
+      <channel>
+        <item>
+          <title>РБК новость без enclosure</title>
+          <link>https://www.rbc.ru/rbcfreenews/test-1</link>
+          <guid>rbc-test-1</guid>
+          <description><![CDATA[Короткий анонс]]></description>
+        </item>
+      </channel>
+    </rss>`;
+
+    global.fetch = vi.fn().mockResolvedValue(
+      new Response(rssXml, {
+        status: 200,
+        headers: { 'content-type': 'application/xml' },
+      })
+    );
+
+    const insertRawNews = vi.fn().mockImplementation(async (item) => ({
+      id: 'raw-rbc-1',
+      ...item,
+      status: 'PENDING',
+      createdAt: new Date().toISOString(),
+    }));
+
+    const mockDb = {
+      isItemAlreadyIngested: vi.fn().mockResolvedValue(false),
+      insertRawNews,
+      recordPing: vi.fn().mockResolvedValue({
+        id: 'ping-1',
+        watcherId: 'w-rbc-news',
+        statusCode: 200,
+        latencyMs: 12,
+        itemsFound: 1,
+        newItemsCount: 1,
+        createdAt: new Date().toISOString(),
+      }),
+      updateWatcherState: vi.fn().mockResolvedValue(undefined),
+    };
+
+    const fetchOriginalImageUrlFromPage = vi
+      .fn()
+      .mockResolvedValue('https://s0.rbk.ru/v6_top_pics/media/img/0/53/og-poster.jpg');
+
+    const neuron = new WatcherNeuron({
+      config: {
+        id: 'w-rbc-news',
+        slug: 'pub-rbc-news',
+        title: 'РБК',
+        description: '',
+        category: 'politics',
+        feedSlug: 'spark-politics',
+        url: 'https://rssexport.rbc.ru/rbcnews/news/30/full.rss',
+        protocol: 'rss',
+        pollIntervalSeconds: 600,
+        defaultTags: ['rbc'],
+        enabled: true,
+      },
+      initialState: {
+        id: 'w-rbc-news',
+        slug: 'pub-rbc-news',
+        title: 'РБК',
+        category: 'politics',
+        feedSlug: 'spark-politics',
+        enabled: true,
+        status: 'IDLE',
+        lastPingAt: null,
+        lastSuccessAt: null,
+        lastError: null,
+        etag: null,
+        lastModified: null,
+        consecutiveFailures: 0,
+        totalPings: 0,
+        totalItemsIngested: 0,
+        lastLatencyMs: 0,
+      },
+      db: mockDb,
+      gemini: {},
+      busRelay: {},
+      mediaCover: { fetchOriginalImageUrlFromPage },
+    });
+
+    const emittedRaw = [];
+    const sub = neuron.rawNewsFlow$.subscribe((item) => emittedRaw.push(item));
+
+    const ping = await neuron.poll();
+    sub.unsubscribe();
+
+    expect(ping.statusCode).toBe(200);
+    expect(ping.newItemsCount).toBe(1);
+    expect(fetchOriginalImageUrlFromPage).toHaveBeenCalledWith(
+      'https://www.rbc.ru/rbcfreenews/test-1',
+      4500
+    );
+    expect(insertRawNews).toHaveBeenCalledWith(
+      expect.objectContaining({
+        guid: 'rbc-test-1',
+        imageUrl: 'https://s0.rbk.ru/v6_top_pics/media/img/0/53/og-poster.jpg',
+      })
+    );
+    expect(emittedRaw[0].imageUrl).toBe(
+      'https://s0.rbk.ru/v6_top_pics/media/img/0/53/og-poster.jpg'
+    );
+  });
+
+  it('filters out hard repo SDK changelogs and stale archive items during poll()', async () => {
+    const nowIso = new Date().toUTCString();
+    const rssXml = `<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0">
+      <channel>
+        <item>
+          <title>v3.60.0</title>
+          <link>https://github.com/openai/openai-python/releases/tag/v3.60.0</link>
+          <guid>tag:github.com,2008:Repository/openai-python/v3.60.0</guid>
+          <author>openai-sdks[bot]</author>
+          <pubDate>${nowIso}</pubDate>
+          <description><![CDATA[3.60.0 (2026-11-26) Features api: add spend alerts ( #4335 ) ( 4713afd )]]></description>
+        </item>
+        <item>
+          <title>Archive Post from 2020</title>
+          <link>https://openai.com/index/old-post-2020</link>
+          <guid>openai-old-2020</guid>
+          <pubDate>Wed, 15 Jan 2020 12:00:00 GMT</pubDate>
+          <description><![CDATA[Historical archive item.]]></description>
+        </item>
+        <item>
+          <title>GPT-6 models demonstrate intrinsic protein-design capabilities</title>
+          <link>https://openai.com/index/gpt-6-protein-design</link>
+          <guid>openai-gpt6-protein</guid>
+          <pubDate>${nowIso}</pubDate>
+          <description><![CDATA[GPT-6 models design protein structures and sequences.]]></description>
+        </item>
+      </channel>
+    </rss>`;
+
+    global.fetch = vi.fn().mockResolvedValue(
+      new Response(rssXml, {
+        status: 200,
+        headers: { 'content-type': 'application/xml' },
+      })
+    );
+
+    const insertRawNews = vi.fn().mockImplementation(async (item) => ({
+      id: 'raw-openai-1',
+      ...item,
+      status: 'PENDING',
+      createdAt: new Date().toISOString(),
+    }));
+
+    const mockDb = {
+      isItemAlreadyIngested: vi.fn().mockResolvedValue(false),
+      insertRawNews,
+      recordPing: vi.fn().mockImplementation(async (p) => ({
+        id: 'ping-openai-1',
+        ...p,
+        createdAt: new Date().toISOString(),
+      })),
+      updateWatcherState: vi.fn().mockResolvedValue(undefined),
+    };
+
+    const neuron = new WatcherNeuron({
+      config: {
+        id: 'w-openai-releases',
+        slug: 'pub-openai-releases',
+        title: 'OpenAI Releases & Updates',
+        description: '',
+        category: 'ai',
+        feedSlug: 'spark-ai',
+        url: 'https://openai.com/news/rss.xml',
+        protocol: 'rss',
+        pollIntervalSeconds: 900,
+        defaultTags: ['ai', 'openai'],
+        enabled: true,
+      },
+      initialState: {
+        id: 'w-openai-releases',
+        slug: 'pub-openai-releases',
+        title: 'OpenAI Releases & Updates',
+        category: 'ai',
+        feedSlug: 'spark-ai',
+        enabled: true,
+        status: 'IDLE',
+        lastPingAt: null,
+        lastSuccessAt: null,
+        lastError: null,
+        etag: null,
+        lastModified: null,
+        consecutiveFailures: 0,
+        totalPings: 0,
+        totalItemsIngested: 0,
+        lastLatencyMs: 0,
+      },
+      db: mockDb,
+      gemini: {},
+      busRelay: {},
+    });
+
+    const ping = await neuron.poll();
+    expect(ping.statusCode).toBe(200);
+    expect(ping.itemsFound).toBe(1);
+    expect(ping.newItemsCount).toBe(1);
+    expect(insertRawNews).toHaveBeenCalledTimes(1);
+    expect(insertRawNews).toHaveBeenCalledWith(
+      expect.objectContaining({
+        guid: 'openai-gpt6-protein',
+        title: 'GPT-6 models demonstrate intrinsic protein-design capabilities',
+      })
+    );
   });
 });

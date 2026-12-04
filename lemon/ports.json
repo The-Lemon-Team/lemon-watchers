@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "projectarium": {
+    "apiUrl": "http://127.0.0.1:3200/api",
+    "uiUrl": "http://192.168.1.100:8088/projectarium",
+    "standSlug": "lemon-watchers"
+  },
+  "apps": {
+    "lemon-watchers-api": {
+      "projectSlug": "lemon-watchers",
+      "host": "localhost",
+      "port": 3040,
+      "healthUrl": "http://localhost:3040/health",
+      "role": "Reactive News Watchers NestJS API & SSE Engine",
+      "environment": "dev",
+      "networkMode": "local",
+      "instanceId": "inst_lemon-watchers_lemonwatchersapi_mwuyf842"
+    },
+    "lemon-watchers-web": {
+      "projectSlug": "lemon-watchers",
+      "host": "localhost",
+      "port": 4200,
+      "healthUrl": "http://localhost:4200/",
+      "role": "Angular 21 Watchers Dashboard & Stream Console",
+      "environment": "dev",
+      "networkMode": "local",
+      "instanceId": "inst_lemon-watchers_lemonwatchersweb_mwuyf844"
+    },
+    "lemon-watchers-db": {
+      "projectSlug": "lemon-watchers",
+      "host": "127.0.0.1",
+      "port": 5437,
+      "database": "lemon_watchers",
+      "containerName": "lemon-watchers-db",
+      "role": "PostgreSQL 16 database for lemon-watchers",
+      "environment": "dev",
+      "networkMode": "local"
+    },
+    "feed-watchers-ui": {
+      "projectSlug": "lemon-watchers",
+      "host": "localhost",
+      "port": 5182,
+      "healthUrl": "http://localhost:5182/",
+      "role": "Watchers Pre-Moderation News Feed UI",
+      "environment": "dev",
+      "networkMode": "local",
+      "instanceId": "inst_lemon-watchers_feedwatchersui_mwuyfara"
+    }
+  }
+}

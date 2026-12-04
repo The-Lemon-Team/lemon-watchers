@@ -9,11 +9,13 @@ import { SparkNotePayload } from '../types/note-payload.types.js';
 import { WatcherArticle } from '../types/article.types.js';
 import { RawNewsItem } from '../types/raw-news.types.js';
 import { DatabaseService } from '../db/database.service.js';
-import { fetchFeedItems } from '../axons/rss-atom-fetcher.axon.js';
-import { DeltaDetectorNeuron } from './delta-detector.neuron.js';
+import { fetchFeedItems, isHardRepoChangelogItem } from '../axons/rss-atom-fetcher.axon.js';
+import { DeltaDetectorNeuron, DeltaItem } from './delta-detector.neuron.js';
+import { config as appConfig } from '../config.js';
 import { GeminiSparkAxon } from '../axons/gemini-spark.axon.js';
 import { BusRelayAxon } from '../axons/bus-relay.axon.js';
 import { SchedulingNeuron } from './scheduling.neuron.js';
+import { MediaCoverAxon } from '../axons/media-cover.axon.js';
 import {
   CoreCombinatorClient,
   CompositeNeuronInstance,
@@ -26,6 +28,7 @@ export interface WatcherNeuronDependencies {
   db: DatabaseService;
   gemini: GeminiSparkAxon;
   busRelay: BusRelayAxon;
+  mediaCover?: MediaCoverAxon;
   combinator?: CoreCombinatorClient;
   initialDelaySeconds?: number;
 }
@@ -40,6 +43,7 @@ export class WatcherNeuron {
   private readonly db: DatabaseService;
   private readonly gemini: GeminiSparkAxon;
   private readonly busRelay: BusRelayAxon;
+  private readonly mediaCover?: MediaCoverAxon;
   private readonly deltaDetector: DeltaDetectorNeuron;
   private readonly scheduler: SchedulingNeuron;
   private readonly combinator?: CoreCombinatorClient;
@@ -54,6 +58,7 @@ export class WatcherNeuron {
     this.db = deps.db;
     this.gemini = deps.gemini;
     this.busRelay = deps.busRelay;
+    this.mediaCover = deps.mediaCover;
     this.combinator = deps.combinator;
     this.deltaDetector = new DeltaDetectorNeuron(this.db);
 
@@ -352,7 +357,24 @@ export class WatcherNeuron {
       }
 
       // 3. Process Feed Items and Detect Deltas
-      const items = fetchRes.items || [];
+      const rawItems = fetchRes.items || [];
+      const maxPollItems = 50;
+      const maxAgeHours = Math.max(appConfig.rawNewsTtlHours || 72, 96);
+      const cutoffMs = Date.now() - maxAgeHours * 60 * 60 * 1000;
+
+      const items = rawItems
+        .slice(0, maxPollItems)
+        .filter((item) => {
+          if (isHardRepoChangelogItem(item)) return false;
+          if (item.pubDate) {
+            const pubMs = Date.parse(item.pubDate);
+            if (Number.isFinite(pubMs) && pubMs < cutoffMs) {
+              return false;
+            }
+          }
+          return true;
+        });
+
       const deltaItems = await this.deltaDetector.detectNewItems(
         this.config.id,
         items
@@ -362,6 +384,8 @@ export class WatcherNeuron {
 
       if (deltaItems.length > 0) {
         this.patchState({ status: 'PROCESSING' });
+
+        await this.resolveMissingPosterUrls(deltaItems);
 
         for (const delta of deltaItems) {
           try {
@@ -482,6 +506,40 @@ export class WatcherNeuron {
         await leaseGuard.release('watcher-poll-finished').catch(() => {});
       }
       this.isPolling = false;
+    }
+  }
+
+  /**
+   * For new RSS/Atom items without a feed-level enclosure/media image,
+   * best-effort resolves the article page's og:image / Schema.org poster URL.
+   */
+  private async resolveMissingPosterUrls(deltaItems: DeltaItem[]): Promise<void> {
+    if (!this.mediaCover || this.config.protocol === 'json_api') return;
+
+    const candidates = deltaItems
+      .filter((d) => !d.raw.imageUrl && d.raw.url && /^https?:\/\//i.test(d.raw.url))
+      .slice(0, 10);
+
+    if (candidates.length === 0) return;
+
+    const concurrency = 3;
+    for (let i = 0; i < candidates.length; i += concurrency) {
+      const batch = candidates.slice(i, i + concurrency);
+      await Promise.all(
+        batch.map(async (delta) => {
+          try {
+            const pageImg = await this.mediaCover!.fetchOriginalImageUrlFromPage(
+              delta.raw.url,
+              4500
+            );
+            if (pageImg) {
+              delta.raw.imageUrl = pageImg;
+            }
+          } catch {
+            // Best-effort poster lookup must never fail polling
+          }
+        })
+      );
     }
   }
 
