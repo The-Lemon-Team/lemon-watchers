@@ -32,10 +32,10 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
-      - "${PORT:-3040}:3040"
+      - "${PORT:-3070}:3070"
     environment:
       NODE_ENV: production
-      PORT: 3040
+      PORT: 3070
       DATABASE_URL: postgresql://${POSTGRES_USER:-lemon}:${POSTGRES_PASSWORD:-lemon_secret}@postgres:5432/${POSTGRES_DB:-lemon_watchers}?schema=public
       LEMON_BUS_URL: ${REMOTE_LEMON_BUS_URL:-http://host.docker.internal:3030}
       CORE_COMBINATOR_URL: ${REMOTE_CORE_COMBINATOR_URL:-http://host.docker.internal:3000/api}
@@ -52,6 +52,12 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3070/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
     deploy:
       resources:
         limits:

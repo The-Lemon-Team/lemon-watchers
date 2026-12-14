@@ -64,7 +64,7 @@ function cleanupStage() {
 function printStatus() {
   console.log(`\n🍋 LEMON-WATCHERS — УДАЛЁННЫЙ СТЕНД (${REMOTE_DOCKER_HOST})`);
   runRemoteCompose('ps -a');
-  console.log(`  Watchers API: http://${REMOTE_HOST_IP}:3040/health`);
+  console.log(`  Watchers API: http://${REMOTE_HOST_IP}:3070/health`);
   console.log(`  Watchers DB:  ${REMOTE_HOST_IP}:5437 (db: lemon_watchers)\n`);
 }
 

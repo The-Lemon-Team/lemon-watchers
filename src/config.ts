@@ -33,7 +33,7 @@ export interface AppConfig {
 }
 
 export const config: AppConfig = {
-  port: parseInt(process.env.PORT || '3040', 10),
+  port: parseInt(process.env.PORT || '3070', 10),
   databaseUrl:
     process.env.DATABASE_URL ||
     'postgresql://lemon:lemon_secret@127.0.0.1:5437/lemon_watchers?schema=public',

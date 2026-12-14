@@ -40,7 +40,7 @@ FROM node:20-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
-ENV PORT=3040
+ENV PORT=3070
 
 COPY --from=deps /app/package.json ./package.json
 COPY --from=deps /app/node_modules ./node_modules
@@ -49,9 +49,9 @@ COPY dist ./dist
 COPY public ./public
 COPY frontend/dist ./frontend/dist
 
-EXPOSE 3040
+EXPOSE 3070
 
 HEALTHCHECK --interval=15s --timeout=5s --retries=5 --start-period=15s \
-  CMD wget -qO- http://127.0.0.1:3040/health || exit 1
+  CMD wget -qO- http://127.0.0.1:3070/health || exit 1
 
 CMD ["node", "dist/index.js"]

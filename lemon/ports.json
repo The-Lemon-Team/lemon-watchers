@@ -9,8 +9,8 @@
     "lemon-watchers-api": {
       "projectSlug": "lemon-watchers",
       "host": "localhost",
-      "port": 3040,
-      "healthUrl": "http://localhost:3040/health",
+      "port": 3070,
+      "healthUrl": "http://localhost:3070/health",
       "role": "Reactive News Watchers NestJS API & SSE Engine",
       "environment": "dev",
       "networkMode": "local",

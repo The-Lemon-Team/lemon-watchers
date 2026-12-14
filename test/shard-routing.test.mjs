@@ -7,7 +7,7 @@ const originalFetch = global.fetch;
 
 function createBaseConfig(overrides = {}) {
   return {
-    port: 3040,
+    port: 3070,
     databaseUrl: 'postgresql://lemon:lemon_secret@127.0.0.1:5437/lemon_watchers',
     lemonBusUrl: 'http://127.0.0.1:3030',
     geminiApiKey: '',

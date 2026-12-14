@@ -1,6 +1,6 @@
 {
   "/api": {
-    "target": "http://127.0.0.1:3040",
+    "target": "http://127.0.0.1:3070",
     "secure": false,
     "changeOrigin": true
   }
