@@ -1,0 +1,96 @@
+{
+  "$schema": "https://raw.githubusercontent.com/The-Lemon-Team/lemon-projectarium/master/schemas/projectarium.schema.json",
+  "projectId": "stand-lemon-watchers-mwuyf842",
+  "projectName": "Lemon Watchers",
+  "projectSlug": "lemon-watchers",
+  "neuronWorkspace": "workspace.lemon-watchers",
+  "projectToken": "proj_lemon-watchers_svjl9u",
+  "ports": {
+    "api": 3070,
+    "web": 4200,
+    "feedWatchersUi": 5182,
+    "shard": 4326,
+    "db": 5437
+  },
+  "environment": "dev",
+  "networkMode": "local",
+  "cluster": {
+    "projectariumUrl": "http://192.168.1.100:3200",
+    "projectariumCockpit": "http://192.168.1.100:4205",
+    "registerEndpoint": "http://192.168.1.100:3200/api/projectarium/register",
+    "poolEndpoint": "http://192.168.1.100:3200/api/projectarium/pool",
+    "portShieldStatus": "PROTECTED",
+    "collisionFreeVerified": false
+  },
+  "environments": {
+    "local": {
+      "host": "localhost",
+      "web": "http://localhost:4200",
+      "api": "http://localhost:3070",
+      "feedWatchersUi": "http://localhost:5182",
+      "shard": "http://localhost:4326",
+      "db": "postgresql://localhost:5437/lemon_watchers"
+    },
+    "lan": {
+      "host": "192.168.1.100",
+      "web": "http://192.168.1.100:5178",
+      "api": "http://192.168.1.100:4326",
+      "shard": "http://192.168.1.100:4326",
+      "db": "postgresql://192.168.1.100:5437/lemon_watchers"
+    },
+    "tailscale": {
+      "host": "100.72.50.18",
+      "web": "http://100.72.50.18:5178",
+      "api": "http://100.72.50.18:4326",
+      "shard": "http://100.72.50.18:4326",
+      "db": "postgresql://100.72.50.18:5437/lemon_watchers"
+    }
+  },
+  "apps": [
+    {
+      "appName": "Lemon Watchers API",
+      "port": 3070,
+      "healthUrl": "http://localhost:3070/health",
+      "devUrl": "http://localhost:3070",
+      "framework": "TypeScript + SSE Engine",
+      "role": "api",
+      "description": "Reactive News Watchers API & SSE Engine (dedicated port :3070)"
+    },
+    {
+      "appName": "Lemon Watchers Web",
+      "port": 4200,
+      "healthUrl": "http://localhost:4200/",
+      "devUrl": "http://localhost:4200",
+      "framework": "Angular Watchers Dashboard",
+      "role": "web",
+      "description": "Watchers Dashboard & Stream Console (note: collides with lemon-code :4200 if run on same host)"
+    },
+    {
+      "appName": "Lemon Watchers DB",
+      "port": 5437,
+      "healthUrl": "postgresql://192.168.1.100:5437/lemon_watchers",
+      "devUrl": "postgresql://localhost:5437/lemon_watchers",
+      "framework": "PostgreSQL 16",
+      "role": "db",
+      "status": "ONLINE",
+      "description": "Watchers sources, streams and moderation database"
+    }
+  ],
+  "start": {
+    "api": "pnpm run dev",
+    "web": "pnpm run dev:frontend",
+    "remoteStatus": "pnpm run remote:status"
+  },
+  "context": {
+    "domain": "Reactive News Watchers & Pre-Moderation Feed",
+    "stack": [
+      "TypeScript",
+      "Angular",
+      "PostgreSQL 16",
+      "SSE",
+      "Docker"
+    ],
+    "description": "Reactive news watcher pipelines, SSE streams and pre-moderation UI."
+  },
+  "registeredAt": "2026-12-11T00:00:00.000Z"
+}
