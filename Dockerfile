@@ -13,7 +13,7 @@ RUN node -e " \
     '@lemon/core-combinator': 'file:./docker-stage/@lemon/core-combinator', \
     '@lemon/core-combinator-sdk': 'file:./docker-stage/@lemon/core-combinator-sdk', \
     '@lemon/media-hub-neurons': 'file:./docker-stage/@lemon/media-hub-neurons', \
-    '@lemon/seasons-neurons': 'file:./docker-stage/@lemon/seasons-neurons' \
+    '@lemon/seasons-sdk': 'file:./docker-stage/@lemon/seasons-sdk' \
   }; \
   for (const [k, v] of Object.entries(map)) { \
     if (pkg.dependencies && pkg.dependencies[k]) pkg.dependencies[k] = v; \

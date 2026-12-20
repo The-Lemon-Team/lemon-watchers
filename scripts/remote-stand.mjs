@@ -8,13 +8,14 @@ const REMOTE_HOST_IP = process.env.REMOTE_HOST_IP || '192.168.1.100';
 const REMOTE_DOCKER_HOST = process.env.REMOTE_DOCKER_HOST || `tcp://${REMOTE_HOST_IP}:2375`;
 const STAGE_DIR = path.join(ROOT_DIR, '.docker-stage', '@lemon');
 const LEMON_ACTIONS_PACKAGES = path.resolve(ROOT_DIR, '../lemon-actions/packages');
+const LEMON_SEASONS_PACKAGES = path.resolve(ROOT_DIR, '../lemon-seasons/packages');
 
 const LINKED_PACKAGES = [
-  { name: 'core-combinator', dir: 'core-combinator' },
-  { name: 'core-combinator-sdk', dir: 'core-combinator-sdk' },
-  { name: 'ai-neurons', dir: 'lemon-ai-neurons' },
-  { name: 'media-hub-neurons', dir: 'lemon-media-hub-neurons' },
-  { name: 'seasons-neurons', dir: 'lemon-seasons-neurons' },
+  { name: 'core-combinator', base: LEMON_ACTIONS_PACKAGES, dir: 'core-combinator' },
+  { name: 'core-combinator-sdk', base: LEMON_ACTIONS_PACKAGES, dir: 'core-combinator-sdk' },
+  { name: 'ai-neurons', base: LEMON_ACTIONS_PACKAGES, dir: 'lemon-ai-neurons' },
+  { name: 'media-hub-neurons', base: LEMON_ACTIONS_PACKAGES, dir: 'lemon-media-hub-neurons' },
+  { name: 'seasons-sdk', base: LEMON_SEASONS_PACKAGES, dir: 'seasons-sdk' },
 ];
 
 function getRemoteDockerEnv() {
@@ -46,7 +47,7 @@ function stageLinkedPackages() {
   fs.mkdirSync(STAGE_DIR, { recursive: true });
 
   for (const pkg of LINKED_PACKAGES) {
-    const srcDir = path.join(LEMON_ACTIONS_PACKAGES, pkg.dir);
+    const srcDir = path.join(pkg.base, pkg.dir);
     const dstDir = path.join(STAGE_DIR, pkg.name);
     if (!fs.existsSync(path.join(srcDir, 'dist'))) {
       throw new Error(`Missing dist/ for ${pkg.name} in ${srcDir}. Run build in lemon-actions first.`);

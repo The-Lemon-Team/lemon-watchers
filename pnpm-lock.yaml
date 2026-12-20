@@ -20,9 +20,9 @@ importers:
       '@lemon/media-hub-neurons':
         specifier: file:../lemon-actions/packages/lemon-media-hub-neurons
         version: file:../lemon-actions/packages/lemon-media-hub-neurons
-      '@lemon/seasons-neurons':
-        specifier: file:../lemon-actions/packages/lemon-seasons-neurons
-        version: file:../lemon-actions/packages/lemon-seasons-neurons
+      '@lemon/seasons-sdk':
+        specifier: file:../lemon-seasons/packages/seasons-sdk
+        version: file:../lemon-seasons/packages/seasons-sdk
       '@mozilla/readability':
         specifier: ^0.6.0
         version: 0.6.0
@@ -255,8 +255,8 @@ packages:
   '@lemon/media-hub-neurons@file:../lemon-actions/packages/lemon-media-hub-neurons':
     resolution: {directory: ../lemon-actions/packages/lemon-media-hub-neurons, type: directory}
 
-  '@lemon/seasons-neurons@file:../lemon-actions/packages/lemon-seasons-neurons':
-    resolution: {directory: ../lemon-actions/packages/lemon-seasons-neurons, type: directory}
+  '@lemon/seasons-sdk@file:../lemon-seasons/packages/seasons-sdk':
+    resolution: {directory: ../lemon-seasons/packages/seasons-sdk, type: directory}
 
   '@lukeed/csprng@1.1.0':
     resolution: {integrity: sha512-Z7C/xXCiGWsg0KuKsHTKJxbWhpI3Vs5GwLfOean7MGyVFGqdRgBbAjOCh6u4bbjPc/8MJ2pZmK/0DLdCbivLDA==}
@@ -1459,10 +1459,8 @@ snapshots:
       '@lemon/core-combinator-sdk': file:../lemon-actions/packages/core-combinator-sdk
       rxjs: 7.8.2
 
-  '@lemon/seasons-neurons@file:../lemon-actions/packages/lemon-seasons-neurons':
+  '@lemon/seasons-sdk@file:../lemon-seasons/packages/seasons-sdk':
     dependencies:
-      '@lemon/core-combinator-sdk': file:../lemon-actions/packages/core-combinator-sdk
-      '@lemon/media-hub-neurons': file:../lemon-actions/packages/lemon-media-hub-neurons
       rxjs: 7.8.2
 
   '@lukeed/csprng@1.1.0': {}
